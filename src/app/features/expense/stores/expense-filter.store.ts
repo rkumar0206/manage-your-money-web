@@ -20,7 +20,7 @@ export class ExpenseFilterStore {
     this.amountOperator.set(null);
     this.amount.set(null);
     this.amountTo.set(null);
-    this.dateRangePreset.set('THIS_MONTH');
+    this.dateRangePreset.set('ALL_TIME');
     this.createdFrom.set('');
     this.createdTo.set('');
   }

@@ -209,7 +209,7 @@
             <div class="border-t border-slate-200/70 px-5 py-3">
               <a
                 [routerLink]="['/expenses']"
-                [queryParams]="{ categoryId: category.id }"
+                [queryParams]="{ categoryId: category.id, preset: 'ALL_TIME' }"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 transition-all duration-200 hover:gap-2.5 hover:text-indigo-500"
               >
                 See all expenses

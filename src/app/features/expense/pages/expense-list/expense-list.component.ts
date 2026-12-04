@@ -43,6 +43,7 @@ import {
   MoveExpenseDialogComponent
 } from '../../../shared/components/move-expense-dialog/move-expense-dialog.component';
 import { ExpenseFilterStore } from '../../stores/expense-filter.store';
+import { PageTab, PageTabsComponent } from '../../../../shared/components/page-tabs/page-tabs.component';
 
 @Component({
   selector: 'app-expense-list',
@@ -54,6 +55,7 @@ import { ExpenseFilterStore } from '../../stores/expense-filter.store';
     ScrollingModule,
     CopyExpenseDialogComponent,
     MoveExpenseDialogComponent,
+    PageTabsComponent,
   ],
   templateUrl: './expense-list.component.html',
   styleUrl: './expense-list.component.scss',
@@ -131,9 +133,11 @@ export class ExpenseListComponent {
   protected readonly deleteTarget = signal<Expense | null>(null);
   protected readonly deleteLoading = signal(false);
 
-  // ===========================================================================
-  // Infinite scroll
-  // ===========================================================================
+  // Define the tabs for this section
+  protected readonly tabs: PageTab[] = [
+    { label: 'Ledger', route: '/expenses' },
+    { label: 'Categories', route: '/categories' },
+  ];
 
   // ===========================================================================
   // Derived — filter criteria, active-filter count, labels

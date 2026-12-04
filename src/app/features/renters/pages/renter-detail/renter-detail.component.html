@@ -1,0 +1,228 @@
+<section class="relative min-h-full w-full px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10">
+  <div class="relative z-10 mx-auto w-full max-w-6xl animate-fade-in-up print:hidden">
+
+    <!-- Header -->
+    <header class="mb-6">
+      <!-- Dynamically route back to the specific property's renter list -->
+      <a [routerLink]="['/renters', 'property', renter()?.propertyId]"
+         class="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+             class="h-3.5 w-3.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+        </svg>
+        Back to Renters
+      </a>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            {{ renter()?.name || 'Loading...' }}
+          </h1>
+          <p class="mt-1.5 text-sm text-slate-500">
+            Room {{ renter()?.roomNumber }} • {{ renter()?.propertyName }}
+          </p>
+        </div>
+        <button
+          (click)="openAddPayment()"
+          [disabled]="renter()?.status === 'INACTIVE'"
+          class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+               class="h-4 w-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Add Payment
+        </button>
+      </div>
+    </header>
+
+    @if (isLoading()) {
+      <div class="flex h-64 items-center justify-center">
+        <svg class="h-8 w-8 animate-spin text-indigo-500" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25" stroke-width="4" />
+          <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+        </svg>
+      </div>
+    } @else if (renter()) {
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+        <!-- LEFT COLUMN: Profile Summary -->
+        <div class="lg:col-span-4 space-y-4">
+
+          <div class="rounded-2xl border border-white/60 bg-white/80 p-5 shadow-lg backdrop-blur-xl">
+            <div class="flex items-center gap-4 mb-4">
+              <div
+                class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-indigo-100 to-fuchsia-100 text-2xl font-bold text-indigo-600 ring-4 ring-white shadow-sm">
+                @if (renter()!.imageUrl) {
+                  <img [src]="renter()!.imageUrl" class="h-full w-full object-cover" />
+                } @else {
+                  {{ renter()!.name.charAt(0).toUpperCase() }}
+                }
+              </div>
+              <div>
+                <p class="font-bold text-slate-900 text-lg">{{ renter()!.name }}</p>
+                <p class="text-xs text-slate-500">{{ renter()!.occupation || 'Tenant' }}</p>
+                <span class="mt-1 inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md"
+                      [class.bg-emerald-100]="renter()!.status === 'ACTIVE'"
+                      [class.text-emerald-700]="renter()!.status === 'ACTIVE'"
+                      [class.bg-slate-200]="renter()!.status === 'INACTIVE'"
+                      [class.text-slate-600]="renter()!.status === 'INACTIVE'">
+                  {{ renter()!.status }}
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-3 text-sm text-slate-600 border-t border-slate-100 pt-4">
+              <div>
+                <span class="text-slate-400 text-[10px] uppercase tracking-wider block">Mobile</span>
+                {{ renter()!.mobileNumber }}
+              </div>
+              @if (renter()!.emailId) {
+                <div>
+                  <span class="text-slate-400 text-[10px] uppercase tracking-wider block">Email</span>
+                  {{ renter()!.emailId }}
+                </div>
+              }
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 text-[10px] uppercase tracking-wider">Total Collected</span>
+                <span class="font-bold text-slate-900">{{ totalPaid() | currency:'INR':'symbol':'1.0-0' }}</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: Payment Ledger -->
+        <div class="lg:col-span-8">
+          <h2 class="text-sm font-bold uppercase tracking-widest text-slate-400 mb-4">Payment Ledger</h2>
+
+          @if (payments().length === 0) {
+            <div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+              No payments recorded yet. Click "Add Payment" to start.
+            </div>
+          } @else {
+            <div class="space-y-3">
+              @for (p of payments(); track p.id; let i = $index) {
+                <div
+                  class="group relative rounded-2xl border border-white/60 bg-white/80 p-5 shadow-sm backdrop-blur-xl transition-all hover:border-indigo-200">
+                  <div class="flex flex-wrap items-start justify-between gap-4">
+
+                    <!-- Left: Period & Status -->
+                    <div>
+                      <p class="font-bold text-slate-900">
+                        @if (p.billPeriodType === 'BY_MONTH') {
+                          {{ formatMonth(p.fromMonth, p.fromYear) }}
+                          @if (p.numberOfMonths && p.numberOfMonths > 1) {
+                            - {{ formatMonth(p.toMonth, p.toYear) }}
+                          }
+                        } @else {
+                          {{ formatDate(p.fromDate) }} - {{ formatDate(p.toDate) }}
+                        }
+                      </p>
+                      <p class="text-xs text-slate-500 mt-1">
+                        {{ p.note || 'Rent payment' }}
+                      </p>
+                    </div>
+
+                    <!-- Right: Amount & Actions -->
+                    <div class="text-right flex flex-col items-end">
+                      <p class="font-bold text-lg text-slate-900">
+                        {{ p.currencySymbol }}{{ p.amountPaid | number:'1.2-2' }}
+                      </p>
+
+                      <!-- NEW: View Receipt Button -->
+                      <button (click)="openReceipt(p, $event)" class="mt-1 text-[10px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3 w-3"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+                        View Bill
+                      </button>
+
+
+                      <!-- Status Indicator Badge -->
+                      <div class="mt-1 mb-2">
+                        @if (p.currentDueOrAdvance < 0) {
+                          <span class="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 ring-1 ring-inset ring-orange-500/20" title="Amount Paid was less than Net Demand">
+                            Due: ₹{{ (p.currentDueOrAdvance * -1) | number:'1.0-0' }}
+                          </span>
+                        } @else if (p.currentDueOrAdvance > 0) {
+                          <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 ring-1 ring-inset ring-emerald-500/20" title="Amount Paid was more than Net Demand">
+                            Advance: ₹{{ p.currentDueOrAdvance | number:'1.0-0' }}
+                          </span>
+                        } @else {
+                          <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 ring-1 ring-inset ring-slate-500/20">
+                            Settled
+                          </span>
+                        }
+                      </div>
+
+                      <!-- LIFO Edit/Delete Menu (Only show on index 0) -->
+                      @if (isLatestPayment(i)) {
+                        <div class="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button (click)="openEditPayment(p)" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700">
+                            Edit
+                          </button>
+                          <button (click)="deleteTarget.set(p)" class="text-[11px] font-semibold text-red-600 hover:text-red-700">
+                            Delete
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="text-[10px] text-slate-400 font-medium">Locked (LIFO)</div>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Breakdown -->
+                  <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                    <span class="bg-slate-100 px-2 py-1 rounded-md">Rent: ₹{{ p.houseRent }}</span>
+                    @if (p.parkingRent && p.parkingRent > 0) {
+                      <span class="bg-slate-100 px-2 py-1 rounded-md">Parking: ₹{{ p.parkingRent }}</span>
+                    }
+                    @if (p.previousDueOrAdvance !== 0) {
+                      <span class="px-2 py-1 rounded-md font-medium"
+                            [class.bg-orange-50]="p.previousDueOrAdvance < 0"
+                            [class.text-orange-600]="p.previousDueOrAdvance < 0"
+                            [class.bg-emerald-50]="p.previousDueOrAdvance > 0"
+                            [class.text-emerald-600]="p.previousDueOrAdvance > 0">
+      Prev. Bal: {{ p.previousDueOrAdvance < 0 ? '-' : '+' }}
+                        ₹{{ (p.previousDueOrAdvance < 0 ? p.previousDueOrAdvance * -1 : p.previousDueOrAdvance) }}
+    </span>
+                    }
+                    @if (p.electricityBillIncluded) {
+                      <span class="bg-slate-100 px-2 py-1 rounded-md">Elec: ₹{{ p.elecTotalBill }}</span>
+                    }
+                    @for (extra of p.extras; track extra.fieldName) {
+                      <span class="bg-slate-100 px-2 py-1 rounded-md">{{ extra.fieldName }}
+                        : ₹{{ extra.fieldAmount }}</span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Modals -->
+
+  @if (deleteTarget()) {
+    <app-confirm-dialog
+      title="Delete Payment"
+      message="Are you sure you want to delete this payment? All balances will be recalculated."
+      confirmText="Delete"
+      variant="danger"
+      [isLoading]="isDeleting()"
+      (confirmed)="confirmDeletePayment()"
+      (cancelled)="deleteTarget.set(null)"
+    />
+  }
+</section>
+
+
+@if (receiptTarget()) {
+  <app-payment-receipt-dialog
+    [renter]="renter()!"
+    [payment]="receiptTarget()!"
+    (closed)="receiptTarget.set(null)"
+  />
+}

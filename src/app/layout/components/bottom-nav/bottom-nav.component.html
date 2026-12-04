@@ -10,19 +10,18 @@
       <li>
         <a
           [routerLink]="item.route"
-          routerLinkActive="!text-indigo-600"
-          #rla="routerLinkActive"
+          [class.!text-indigo-600]="isActive(item)"
           class="group relative flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-[11px] font-medium text-slate-500 transition-colors duration-200"
         >
           <span
             class="flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200 group-active:scale-90"
-            [class.bg-gradient-to-br]="rla.isActive"
-            [class.from-indigo-500]="rla.isActive"
-            [class.to-fuchsia-500]="rla.isActive"
-            [class.text-white]="rla.isActive"
-            [class.shadow-md]="rla.isActive"
-            [class.shadow-indigo-500-30]="rla.isActive"
-          [class.group-hover:bg-slate-100]="!rla.isActive"
+            [class.bg-gradient-to-br]="isActive(item)"
+            [class.from-indigo-500]="isActive(item)"
+            [class.to-fuchsia-500]="isActive(item)"
+            [class.text-white]="isActive(item)"
+            [class.shadow-md]="isActive(item)"
+            [ngClass]="{ 'shadow-indigo-500/30': isActive(item) }"
+          [class.group-hover:bg-slate-100]="!isActive(item)"
           >
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                stroke-width="1.8" stroke="currentColor" class="h-5 w-5">

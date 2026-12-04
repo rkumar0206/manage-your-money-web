@@ -1,0 +1,300 @@
+<section class="relative min-h-full w-full px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10">
+  <div class="relative z-10 mx-auto w-full max-w-5xl animate-fade-in-up">
+
+    <header class="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+      <div>
+        <a routerLink="/renters" class="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
+          Back to Properties
+        </a>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          {{ propertyName() }}
+        </h1>
+        <p class="mt-1.5 text-sm text-slate-500">
+          Manage tenants and their payments.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Date Range Filter -->
+        <div class="relative">
+          <select
+            [ngModel]="dateRange()"
+            (ngModelChange)="dateRange.set($event)"
+            class="cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-4 pr-10 text-sm font-semibold text-slate-700 shadow-sm outline-none transition-all hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+          >
+            @for (preset of presets; track preset.value) {
+              <option [value]="preset.value">{{ preset.label }}</option>
+            }
+          </select>
+          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+          </span>
+        </div>
+
+        <button (click)="openCreateForm()" class="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:-translate-y-0.5">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+          Add Renter
+        </button>
+      </div>
+    </header>
+
+    <!-- Loading State -->
+    @if (isLoading()) {
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="h-56 animate-pulse rounded-2xl border border-white/60 bg-white/70 shadow-lg backdrop-blur-xl"></div>
+        }
+      </div>
+    }
+    @else if (errorMessage()) {
+      <div role="alert" class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-red-200 bg-red-50/70 p-8 text-center backdrop-blur-xl">
+        <p class="text-sm font-medium text-red-700">{{ errorMessage() }}</p>
+        <button (click)="loadRenters(Number(propertyId()))" class="mt-1 rounded-xl border border-red-200 bg-white/80 px-3.5 py-2 text-xs font-semibold text-red-700 shadow-sm hover:-translate-y-0.5">
+          Retry
+        </button>
+      </div>
+    }
+    @else if (renters().length === 0) {
+      <div class="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-slate-300 bg-white/50 p-10 text-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-lg shadow-indigo-500/30">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-6 w-6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-base font-semibold text-slate-800">No renters yet</p>
+          <p class="mt-1 text-sm text-slate-500">Add a tenant to Room 101 to get started.</p>
+        </div>
+      </div>
+    }
+    @else {
+
+      <!-- Revenue Summary Card -->
+      @if (property()) {
+        <div class="mb-6 flex items-center justify-between rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 shadow-sm backdrop-blur-sm">
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-emerald-600">
+              Total Revenue ({{ dateRange().replace('_', ' ') }})
+            </p>
+            <p class="mt-1 text-2xl font-bold text-emerald-800">
+              {{ property()!.totalRevenue | currency:'INR':'symbol':'1.2-2' }}
+            </p>
+          </div>
+          <div class="text-right">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-emerald-600">Active Renters</p>
+            <p class="mt-1 text-2xl font-bold text-emerald-800">{{ activeRenters().length }}</p>
+          </div>
+        </div>
+      }
+
+      <!-- ============================== -->
+        <!-- SECTION: ACTIVE RENTERS        -->
+        <!-- ============================== -->
+      @if (activeRenters().length > 0) {
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          @for (renter of activeRenters(); track renter.id) {
+            <div
+              (click)="goToRenter(renter.id)"
+              class="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-5 shadow-lg shadow-indigo-500/5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/15"
+            >
+              <!-- Top Row: Avatar & Name -->
+              <div class="flex items-start justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-lg font-bold text-slate-600 ring-2 ring-white shadow-sm">
+                    @if (renter.imageUrl) {
+                      <img [src]="renter.imageUrl" [alt]="renter.name" class="h-full w-full object-cover" />
+                    } @else {
+                      {{ renter.name.charAt(0).toUpperCase() }}
+                    }
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="truncate font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                      {{ renter.name }}
+                    </h3>
+                    <div class="flex items-center gap-2 mt-0.5">
+                      <p class="text-xs text-slate-500">Room {{ renter.roomNumber }}</p>
+
+                      <!-- Status Toggle Pill -->
+                      <button
+                        (click)="toggleStatus(renter, $event)"
+                        [disabled]="updatingStatusId() === renter.id"
+                        class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider transition-colors disabled:opacity-50 bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+                        title="Click to mark as Inactive"
+                      >
+                        @if (updatingStatusId() === renter.id) {
+                          <svg class="h-2.5 w-2.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25" stroke-width="4" /><path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg>
+                        } @else {
+                          {{ renter.status }}
+                        }
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button (click)="openDetails(renter, $event)" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50" title="View Details">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+                  </button>
+                  <button (click)="openEditForm(renter, $event)" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50" title="Edit">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" /></svg>
+                  </button>
+                  <button (click)="openDeleteConfirm(renter, $event)" class="p-1.5 text-slate-400 hover:text-red-600 rounded-md hover:bg-red-50" title="Delete">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Middle: Due / Advance Balance -->
+              <div class="mt-5 rounded-xl border border-slate-100 bg-slate-50/50 p-3">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Current Balance</p>
+                @if (!renter.dueOrAdvanceAmount || renter.dueOrAdvanceAmount === 0) {
+                  <p class="text-lg font-bold text-slate-700">Settled up</p>
+                } @else if (renter.dueOrAdvanceAmount < 0) {
+                  <p class="text-lg font-bold text-orange-600">{{ (renter.dueOrAdvanceAmount * -1) | currency:'INR':'symbol':'1.2-2' }} <span class="text-xs font-medium text-orange-500">Due</span></p>
+                } @else {
+                  <p class="text-lg font-bold text-emerald-600">{{ renter.dueOrAdvanceAmount | currency:'INR':'symbol':'1.2-2' }} <span class="text-xs font-medium text-emerald-500">Advance</span></p>
+                }
+              </div>
+
+              <!-- Bottom: Stats -->
+              <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Last Payment</p>
+                  <p class="text-xs font-medium text-slate-700">{{ formatDate(renter.lastPaymentDate) }}</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Paid</p>
+                  <p class="text-xs font-bold text-slate-900">{{ renter.totalPaymentAmount | currency:'INR':'symbol':'1.0-0' }}</p>
+                </div>
+              </div>
+
+              <!-- Hover accent bar -->
+              <span class="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-indigo-500 to-fuchsia-500 transition-transform duration-300 group-hover:scale-x-100"></span>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ============================== -->
+        <!-- SECTION: INACTIVE RENTERS      -->
+        <!-- ============================== -->
+      @if (inactiveRenters().length > 0) {
+        <div class="mt-10">
+          <h2 class="mb-4 text-sm font-bold uppercase tracking-widest text-slate-400">Former Tenants</h2>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (renter of inactiveRenters(); track renter.id) {
+              <div
+                (click)="goToRenter(renter.id)"
+                class="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/50 p-5 opacity-70 shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:opacity-100 hover:shadow-md"
+              >
+                <!-- Top Row: Avatar & Name -->
+                <div class="flex items-start justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-lg font-bold text-slate-500 ring-2 ring-white shadow-sm grayscale">
+                      @if (renter.imageUrl) {
+                        <img [src]="renter.imageUrl" [alt]="renter.name" class="h-full w-full object-cover" />
+                      } @else {
+                        {{ renter.name.charAt(0).toUpperCase() }}
+                      }
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="truncate font-bold text-slate-700">
+                        {{ renter.name }}
+                      </h3>
+                      <div class="flex items-center gap-2 mt-0.5">
+                        <p class="text-xs text-slate-500">Room {{ renter.roomNumber }}</p>
+
+                        <!-- Status Toggle Pill (Inactive state) -->
+                        <button
+                          (click)="toggleStatus(renter, $event)"
+                          [disabled]="updatingStatusId() === renter.id"
+                          class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider transition-colors disabled:opacity-50 bg-slate-200 text-slate-600 hover:bg-slate-300"
+                          title="Click to mark as Active"
+                        >
+                          @if (updatingStatusId() === renter.id) {
+                            <svg class="h-2.5 w-2.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25" stroke-width="4" /><path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></svg>
+                          } @else {
+                            {{ renter.status }}
+                          }
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Quick Actions -->
+                  <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button (click)="openDetails(renter, $event)" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50" title="View Details">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+                    </button>
+                    <button (click)="openEditForm(renter, $event)" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50" title="Edit">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" /></svg>
+                    </button>
+                    <button (click)="openDeleteConfirm(renter, $event)" class="p-1.5 text-slate-400 hover:text-red-600 rounded-md hover:bg-red-50" title="Delete">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Middle: Due / Advance Balance -->
+                <div class="mt-5 rounded-xl border border-slate-200 bg-slate-100/50 p-3">
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Final Balance</p>
+                  @if (!renter.dueOrAdvanceAmount || renter.dueOrAdvanceAmount === 0) {
+                    <p class="text-lg font-bold text-slate-700">Settled up</p>
+                  } @else if (renter.dueOrAdvanceAmount < 0) {
+                    <p class="text-lg font-bold text-slate-600">{{ (renter.dueOrAdvanceAmount * -1) | currency:'INR':'symbol':'1.2-2' }} <span class="text-xs font-medium text-slate-500">Due</span></p>
+                  } @else {
+                    <p class="text-lg font-bold text-slate-600">{{ renter.dueOrAdvanceAmount | currency:'INR':'symbol':'1.2-2' }} <span class="text-xs font-medium text-slate-500">Advance</span></p>
+                  }
+                </div>
+
+                <!-- Bottom: Stats -->
+                <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-3">
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Last Payment</p>
+                    <p class="text-xs font-medium text-slate-500">{{ formatDate(renter.lastPaymentDate) }}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Paid</p>
+                    <p class="text-xs font-bold text-slate-700">{{ renter.totalPaymentAmount | currency:'INR':'symbol':'1.0-0' }}</p>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Dialogs -->
+  @if (isFormOpen()) {
+    <app-renter-form-dialog
+      [propertyId]="Number(propertyId())"
+      [renterToEdit]="renterToEdit()"
+      (saved)="onFormSaved()"
+      (cancelled)="isFormOpen.set(false)"
+    />
+  }
+
+  @if (viewDetailsTarget()) {
+    <app-renter-details-dialog
+      [renter]="viewDetailsTarget()!"
+      (closed)="viewDetailsTarget.set(null)"
+    />
+  }
+
+  @if (deleteTarget()) {
+    <app-confirm-dialog
+      title="Delete Renter"
+      message="Are you sure? All payment history for this renter will be permanently deleted."
+      confirmText="Delete"
+      variant="danger"
+      [isLoading]="isDeleting()"
+      (confirmed)="confirmDelete()"
+      (cancelled)="deleteTarget.set(null)"
+    />
+  }
+</section>

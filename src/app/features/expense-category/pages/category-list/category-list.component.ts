@@ -16,11 +16,12 @@ import { ExpenseCategory } from '../../models/expense-category.model';
 import { ExpenseCategoryService } from '../../services/expense-category.service';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { CategoryFilterStore } from '../../stores/category-filter.store';
+import { PageTab, PageTabsComponent } from '../../../../shared/components/page-tabs/page-tabs.component';
 
 @Component({
   selector: 'app-category-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, ConfirmDialogComponent, FormsModule],
+  imports: [CommonModule, RouterLink, ConfirmDialogComponent, FormsModule, PageTabsComponent],
   templateUrl: './category-list.component.html',
   styleUrl: './category-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +50,11 @@ export class CategoryListComponent {
     const c = this.deleteTarget();
     return c ? `"${c.name}" will be permanently removed. This action cannot be undone.` : '';
   });
+
+  protected readonly tabs: PageTab[] = [
+    { label: 'Ledger', route: '/expenses' },
+    { label: 'Categories', route: '/categories' },
+  ];
 
   constructor() {
     this.seedFromUrl(this.route.snapshot.queryParamMap);

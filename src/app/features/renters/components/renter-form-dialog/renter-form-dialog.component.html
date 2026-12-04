@@ -1,0 +1,103 @@
+<div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm animate-dialog-backdrop sm:items-center sm:p-4" (click)="cancelled.emit()">
+  <div class="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-white/60 bg-white/95 shadow-2xl backdrop-blur-xl animate-dialog-panel sm:rounded-3xl" (click)="$event.stopPropagation()">
+
+    <header class="flex items-center justify-between border-b border-slate-200/60 px-5 py-4">
+      <h2 class="text-lg font-bold text-slate-900">
+        {{ isEdit() ? 'Edit Renter' : 'Add New Renter' }}
+      </h2>
+      <button (click)="cancelled.emit()" class="rounded-full p-2 text-slate-400 hover:bg-slate-100">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+      </button>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-5">
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
+
+        <!-- Profile Image -->
+        <div class="flex items-center gap-4 border-b border-slate-100 pb-5 mb-5">
+          <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-indigo-100 to-fuchsia-100 text-xl font-bold text-indigo-600 ring-4 ring-white shadow-sm">
+            @if (form.controls.imageUrl.value) {
+              <img [src]="form.controls.imageUrl.value" class="h-full w-full object-cover" alt="Preview" (error)="form.controls.imageUrl.setValue('')" />
+            } @else {
+              {{ getInitial() }}
+            }
+          </div>
+          <div class="flex-1">
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Profile Image URL</label>
+            <input
+              type="url"
+              formControlName="imageUrl"
+              placeholder="https://example.com/photo.jpg"
+              class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            >
+            <p class="mt-1 text-[10px] text-slate-400">Leave empty to use the first letter of the name.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="group">
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Full Name *</label>
+            <input type="text" formControlName="name" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
+          </div>
+          <div class="group">
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Room Number *</label>
+            <input type="text" formControlName="roomNumber" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="group">
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Mobile Number *</label>
+            <input type="tel" formControlName="mobileNumber" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
+          </div>
+          <div class="group">
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Email (Optional)</label>
+            <input type="email" formControlName="emailId" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="group">
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Occupation</label>
+            <input type="text" formControlName="occupation" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
+          </div>
+          <div class="group">
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Family Members</label>
+            <input type="number" formControlName="noOfFamilyMembers" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <!-- Documents Section -->
+        <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/50">
+          <div class="flex items-center justify-between mb-3 border-b border-slate-200 pb-2">
+            <span class="text-xs font-semibold text-slate-700">Supporting Documents (ID, etc.)</span>
+            <button type="button" (click)="addDocument()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">+ Add Document</button>
+          </div>
+
+          <div formArrayName="documents" class="space-y-2">
+            @for (doc of documents.controls; track $index; let i = $index) {
+              <div [formGroupName]="i" class="flex items-center gap-2">
+                <input type="text" formControlName="documentName" placeholder="Doc Name (e.g. Aadhar)" class="w-1/3 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500">
+                <input type="text" formControlName="documentValue" placeholder="Document Number" class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500">
+                <button type="button" (click)="removeDocument(i)" class="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-500">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (errorMessage()) {
+          <p class="text-xs text-red-600">{{ errorMessage() }}</p>
+        }
+      </form>
+    </div>
+
+    <footer class="flex justify-end gap-2 border-t border-slate-200/60 bg-slate-50 p-4">
+      <button (click)="cancelled.emit()" class="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200">Cancel</button>
+      <button (click)="onSubmit()" [disabled]="isLoading() || form.invalid" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+        {{ isLoading() ? 'Saving...' : (isEdit() ? 'Save Changes' : 'Add Renter') }}
+      </button>
+    </footer>
+  </div>
+</div>

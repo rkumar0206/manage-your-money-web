@@ -1,0 +1,133 @@
+<div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm animate-dialog-backdrop sm:items-center sm:p-4" (click)="closed.emit()">
+  <div class="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/60 bg-white/95 shadow-2xl backdrop-blur-xl animate-dialog-panel sm:rounded-3xl" (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between border-b border-slate-200/60 px-5 py-4">
+      <h2 class="text-lg font-bold text-slate-900">Renter Profile</h2>
+      <button (click)="closed.emit()" class="rounded-full p-2 text-slate-400 hover:bg-slate-100">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+      </button>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+      <!-- Profile Header -->
+      <div class="flex items-center gap-4">
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-indigo-100 to-fuchsia-100 text-2xl font-bold text-indigo-600 shadow-sm ring-2 ring-indigo-50">
+          @if (renter().imageUrl) {
+            <img [src]="renter().imageUrl" [alt]="renter().name" class="h-full w-full object-cover" />
+          } @else {
+            {{ renter().name.charAt(0).toUpperCase() }}
+          }
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-slate-900">{{ renter().name }}</h3>
+          <div class="mt-1 flex items-center gap-2">
+            <span class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700">
+              {{ renter().status }}
+            </span>
+            <span class="text-xs text-slate-500">ID: {{ renter().renterId || 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact Details -->
+      <div>
+        <h4 class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-2">Contact Info</h4>
+        <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Mobile</span>
+            <span class="font-medium text-slate-900">{{ renter().mobileNumber }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Email</span>
+            <span class="font-medium text-slate-900">{{ renter().emailId || '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tenancy Details -->
+      <div>
+        <h4 class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-2">Tenancy Details</h4>
+        <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Property</span>
+            <span class="font-medium text-slate-900">{{ renter().propertyName }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Room Number</span>
+            <span class="font-medium text-slate-900">{{ renter().roomNumber }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Occupation</span>
+            <span class="font-medium text-slate-900">{{ renter().occupation || '—' }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Family Members</span>
+            <span class="font-medium text-slate-900">{{ renter().noOfFamilyMembers }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Overview -->
+      <div>
+        <h4 class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-2">Financial Summary</h4>
+        <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Current Balance</span>
+            @if (!renter().dueOrAdvanceAmount || renter().dueOrAdvanceAmount === 0) {
+              <span class="font-bold text-slate-700">Settled</span>
+            } @else if (renter().dueOrAdvanceAmount! < 0) {
+              <span class="font-bold text-orange-600">₹{{ (renter().dueOrAdvanceAmount! * -1) | number:'1.2-2' }} Due</span>
+            } @else {
+              <span class="font-bold text-emerald-600">₹{{ renter().dueOrAdvanceAmount | number:'1.2-2' }} Advance</span>
+            }
+          </div>
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Total Paid</span>
+            <span class="font-medium text-slate-900">₹{{ renter().totalPaymentAmount | number:'1.2-2' }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-slate-500">Last Payment</span>
+            <span class="font-medium text-slate-900">{{ formatDate(renter().lastPaymentDate) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Documents -->
+      <div>
+        <h4 class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-2">Documents</h4>
+        @if (renter().documents && renter().documents.length > 0) {
+          <div class="rounded-xl border border-slate-200 bg-slate-50/50 divide-y divide-slate-200/60">
+            @for (doc of renter().documents; track doc.documentName) {
+              <div class="flex justify-between items-center p-3 text-sm">
+                <span class="text-slate-500">{{ doc.documentName }}</span>
+                <span class="font-medium text-slate-900 font-mono text-xs">{{ doc.documentValue }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 text-center text-sm text-slate-500">
+            No documents added.
+          </div>
+        }
+      </div>
+
+      <!-- System Info -->
+      <div>
+        <h4 class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-2">System Info</h4>
+        <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-500">Created On</span>
+            <span class="font-medium text-slate-700">{{ formatDate(renter().created) }}</span>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-500">Last Updated</span>
+            <span class="font-medium text-slate-700">{{ formatDate(renter().modified) }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

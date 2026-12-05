@@ -18,6 +18,7 @@ import { RenterDetailsDialogComponent } from '../../components/renter-details-di
 import { PropertyService } from '../../services/property.service';
 import { DATE_RANGE_PRESETS, DateRangePreset } from '../../../expense/models/expense.model';
 import { FormsModule } from '@angular/forms';
+import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
 
 @Component({
   selector: 'app-renter-list',
@@ -29,6 +30,7 @@ import { FormsModule } from '@angular/forms';
     ConfirmDialogComponent,
     RenterDetailsDialogComponent,
     FormsModule,
+    InrCurrencyPipe,
   ],
   templateUrl: './renter-list.component.html',
   styleUrl: './renter-list.component.scss',

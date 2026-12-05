@@ -382,16 +382,20 @@ export class PaymentFormComponent {
       // If empty, let the form validators handle it
       if (!fM || !fY || !tM || !tY) return true;
 
-      // Check if To is before From
-      if (fY > tY) return false;
-      if (fY === tY && fM > tM) return false;
+      // Invalid if "To" is strictly BEFORE "From"
+      if (tY < fY) return false;
+      if (tY === fY && tM < fM) return false;
 
+      // Valid if they are equal or "To" is after "From"
       return true;
     } else {
       if (!v.fromDate || !v.toDate) return true;
 
-      // Check if To Date is before From Date
-      return new Date(v.fromDate) <= new Date(v.toDate);
+      const from = new Date(v.fromDate).getTime();
+      const to = new Date(v.toDate).getTime();
+
+      // Valid if To is equal to or after From
+      return to >= from;
     }
   });
 }

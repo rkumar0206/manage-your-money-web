@@ -129,6 +129,17 @@ export class RenterDetailComponent {
     }).format(new Date(iso));
   }
 
+  protected formatDateTime(iso: string | null | undefined): string {
+    if (!iso) return '';
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(iso));
+  }
+
   protected readonly Number = Number;
 
   // Add method

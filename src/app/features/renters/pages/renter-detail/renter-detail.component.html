@@ -171,28 +171,36 @@
                   </div>
 
                   <!-- Breakdown -->
-                  <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-                    <span class="bg-slate-100 px-2 py-1 rounded-md">Rent: ₹{{ p.houseRent }}</span>
-                    @if (p.parkingRent && p.parkingRent > 0) {
-                      <span class="bg-slate-100 px-2 py-1 rounded-md">Parking: ₹{{ p.parkingRent }}</span>
-                    }
-                    @if (p.previousDueOrAdvance !== 0) {
-                      <span class="px-2 py-1 rounded-md font-medium"
-                            [class.bg-orange-50]="p.previousDueOrAdvance < 0"
-                            [class.text-orange-600]="p.previousDueOrAdvance < 0"
-                            [class.bg-emerald-50]="p.previousDueOrAdvance > 0"
-                            [class.text-emerald-600]="p.previousDueOrAdvance > 0">
-      Prev. Bal: {{ p.previousDueOrAdvance < 0 ? '-' : '+' }}
-                        ₹{{ (p.previousDueOrAdvance < 0 ? p.previousDueOrAdvance * -1 : p.previousDueOrAdvance) }}
-    </span>
-                    }
-                    @if (p.electricityBillIncluded) {
-                      <span class="bg-slate-100 px-2 py-1 rounded-md">Elec: ₹{{ p.elecTotalBill }}</span>
-                    }
-                    @for (extra of p.extras; track extra.fieldName) {
-                      <span class="bg-slate-100 px-2 py-1 rounded-md">{{ extra.fieldName }}
-                        : ₹{{ extra.fieldAmount }}</span>
-                    }
+                  <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+
+                    <!-- Left: Pills -->
+                    <div class="flex flex-wrap gap-2 text-[11px] text-slate-500">
+                      <span class="bg-slate-100 px-2 py-1 rounded-md">Rent: ₹{{ p.houseRent }}</span>
+
+                      @if (p.previousDueOrAdvance !== 0) {
+                        <span class="px-2 py-1 rounded-md font-medium"
+                              [class.bg-orange-50]="p.previousDueOrAdvance < 0"
+                              [class.text-orange-600]="p.previousDueOrAdvance < 0"
+                              [class.bg-emerald-50]="p.previousDueOrAdvance > 0"
+                              [class.text-emerald-600]="p.previousDueOrAdvance > 0">
+                          Prev. Bal: {{ p.previousDueOrAdvance < 0 ? '-' : '+' }}₹{{ (p.previousDueOrAdvance < 0 ? p.previousDueOrAdvance * -1 : p.previousDueOrAdvance) }}
+                        </span>
+                      }
+
+                      @if (p.electricityBillIncluded) {
+                        <span class="bg-slate-100 px-2 py-1 rounded-md">Elec: ₹{{ p.elecTotalBill }}</span>
+                      }
+
+                      @for (extra of p.extras; track extra.fieldName) {
+                        <span class="bg-slate-100 px-2 py-1 rounded-md">{{ extra.fieldName }}: ₹{{ extra.fieldAmount }}</span>
+                      }
+                    </div>
+
+                    <!-- Right: Modified Date -->
+                    <span class="text-[10px] font-medium text-slate-400">
+                      Last modified: {{ formatDateTime(p.modified) }}
+                    </span>
+
                   </div>
                 </div>
               }

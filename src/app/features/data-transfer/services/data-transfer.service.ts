@@ -7,22 +7,34 @@ export class DataTransferService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/v1';
 
-  /**
-   * Triggers an async export. Backend responds 202 Accepted immediately;
-   * the actual file is emailed to the given address once ready.
-   */
-  requestExport(email: string): Observable<void> {
+  // --- Expense Data ---
+  requestExpenseExport(email: string): Observable<void> {
     const params = new HttpParams().set('email', email);
-    return this.http.post<void>(`${this.baseUrl}/export`, null, { params });
+    return this.http.post<void>(`${this.baseUrl}/expense/export`, null, { params });
   }
 
-  /**
-   * Uploads a backup file. Multipart/form-data — Angular sets the boundary
-   * automatically when the body is a FormData instance.
-   */
-  importData(file: File): Observable<void> {
+  importExpenseData(file: File): Observable<void> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.post<void>(`${this.baseUrl}/import`, formData);
+    return this.http.post<void>(`${this.baseUrl}/expense/import`, formData);
+  }
+
+  // --- Renter Data ---
+  requestRenterExport(recipientEmail: string): Observable<void> {
+    const params = new HttpParams().set('recipientEmail', recipientEmail);
+    return this.http.post<void>(`${this.baseUrl}/renter/export`, null, { params });
+  }
+
+  importRenterData(fromFirestore: boolean, file?: File): Observable<{ message: string }> {
+    let params = new HttpParams().set('fromFirestore', fromFirestore);
+    const formData = new FormData();
+
+    if (file) {
+      formData.append('file', file);
+    }
+
+    return this.http.post<{ message: string }>(`${this.baseUrl}/renter/import`, formData, {
+      params,
+    });
   }
 }

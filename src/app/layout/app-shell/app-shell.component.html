@@ -7,12 +7,14 @@
 
   <!-- Main column -->
   <div class="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
+
+    <!-- MAKE SURE THIS IS HERE -->
     <app-topbar
       [sidebarCollapsed]="sidebarCollapsed()"
       (toggleSidebar)="toggleSidebar()"
     ></app-topbar>
 
-    <main class="flex-1 pb-28 md:pb-6">
+    <main class="flex-1 pb-24 md:pb-6">
       <router-outlet></router-outlet>
     </main>
   </div>

@@ -1,0 +1,54 @@
+:host {
+  display: contents;
+}
+
+@media print {
+  /* 1. Hide the app shell and navigation */
+  app-sidebar, app-topbar, app-bottom-nav {
+    display: none !important;
+  }
+
+  /* 2. Hide the body background and reset margins */
+  body, html {
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* 3. Make the modal overlay static so it flows normally on page 1 */
+  .fixed {
+    position: static !important;
+    display: block !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* 4. Strip the card styling (shadows, borders, rounding) */
+  .fixed > div {
+    border: none !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    border-radius: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* 5. Hide the top action bar (Share/Print buttons) */
+  header {
+    display: none !important;
+  }
+
+  /* 6. Make the printable area fill the page */
+  #print-receipt {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* 7. Force background colors to print */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

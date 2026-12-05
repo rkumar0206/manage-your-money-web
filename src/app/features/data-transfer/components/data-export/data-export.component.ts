@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -14,6 +14,18 @@ import { DataTransferService } from '../../services/data-transfer.service';
 export class DataExportComponent {
   private readonly fb = inject(FormBuilder);
   private readonly transfer = inject(DataTransferService);
+
+  readonly type = input.required<'expense' | 'renter'>();
+
+  protected readonly isRenter = computed(() => this.type() === 'renter');
+  protected readonly title = computed(() =>
+    this.isRenter() ? 'Export Renter Data' : 'Export Expense Data',
+  );
+  protected readonly description = computed(() =>
+    this.isRenter()
+      ? 'Get a backup of your properties, renters, and payment history.'
+      : 'Get a backup of your categories, expenses, and preferences.',
+  );
 
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -37,14 +49,15 @@ export class DataExportComponent {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.transfer
-      .requestExport(value)
-      .pipe(finalize(() => this.isLoading.set(false)))
-      .subscribe({
-        next: () => this.submittedEmail.set(value),
-        error: () =>
-          this.errorMessage.set('Could not request the export. Please try again in a moment.'),
-      });
+    const req$ = this.isRenter()
+      ? this.transfer.requestRenterExport(value)
+      : this.transfer.requestExpenseExport(value);
+
+    req$.pipe(finalize(() => this.isLoading.set(false))).subscribe({
+      next: () => this.submittedEmail.set(value),
+      error: () =>
+        this.errorMessage.set('Could not request the export. Please try again in a moment.'),
+    });
   }
 
   protected reset(): void {

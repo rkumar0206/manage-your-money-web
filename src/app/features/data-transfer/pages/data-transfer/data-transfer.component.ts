@@ -7,7 +7,7 @@ import { DataImportComponent } from '../../components/data-import/data-import.co
 @Component({
   selector: 'app-data-transfer',
   standalone: true,
-  imports: [CommonModule, RouterLink, DataExportComponent, DataImportComponent],
+  imports: [CommonModule, DataExportComponent, DataImportComponent],
   templateUrl: './data-transfer.component.html',
   styleUrl: './data-transfer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

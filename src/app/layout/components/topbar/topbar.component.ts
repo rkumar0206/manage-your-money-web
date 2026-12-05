@@ -9,13 +9,14 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router'; // <-- Added
 import { AuthService } from '../../../core/services/auth.service';
 import { UserProfile, UserService } from '../../../core/services/user.service';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink], // <-- Added RouterLink
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +36,6 @@ export class TopbarComponent {
     const name = this.user()?.username?.trim();
     if (!name) return 'MY';
 
-    // Split on common separators and take the first letter of up to two parts.
     const parts = name.split(/[\s._-]+/).filter(Boolean);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[1][0]).toUpperCase();

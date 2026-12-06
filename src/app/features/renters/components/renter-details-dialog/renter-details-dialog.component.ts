@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RenterResponse } from '../../models/renters.model';
+import { ScrollLockDirective } from '../../../shared/directives/scroll-lock.directive';
 
 @Component({
   selector: 'app-renter-details-dialog',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ScrollLockDirective],
   templateUrl: './renter-details-dialog.component.html',
   styleUrl: './renter-details-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

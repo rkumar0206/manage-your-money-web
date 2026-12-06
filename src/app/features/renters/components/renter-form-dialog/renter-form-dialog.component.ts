@@ -9,15 +9,16 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { RenterService } from '../../services/renter.service';
 import { RenterDocument, RenterRequest, RenterResponse } from '../../models/renters.model';
+import { ScrollLockDirective } from '../../../shared/directives/scroll-lock.directive';
 
 @Component({
   selector: 'app-renter-form-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, ScrollLockDirective],
   templateUrl: './renter-form-dialog.component.html',
   styleUrl: './renter-form-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,4 +1,4 @@
-<div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm animate-dialog-backdrop sm:items-center sm:p-4" (click)="cancelled.emit()">
+<div appScrollLock class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm animate-dialog-backdrop sm:items-center sm:p-4" (click)="cancelled.emit()">
   <div class="w-full max-w-md overflow-hidden rounded-t-3xl border border-white/60 bg-white/95 shadow-2xl backdrop-blur-xl animate-dialog-panel sm:rounded-3xl" (click)="$event.stopPropagation()">
 
     <header class="flex items-center justify-between border-b border-slate-200/60 px-5 py-4">

@@ -1,6 +1,6 @@
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:p-6 print:bg-white print:p-0 print:static print:inset-auto">
+<div appScrollLock class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:p-6 print:bg-white print:p-0 print:static print:inset-auto">
 
-  <div class="flex h-full w-full max-w-lg flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl print:h-auto print:max-h-none print:max-w-none print:shadow-none print:rounded-none">
+  <div class="flex h-full w-full max-w-xl flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl print:h-auto print:max-h-none print:max-w-none print:shadow-none print:rounded-none">
 
     <!-- Action Bar (Hidden on Print) -->
     <header class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3 print:hidden">
@@ -26,153 +26,202 @@
     <!-- ========================================== -->
     <!-- PRINTABLE AREA                             -->
     <!-- ========================================== -->
-    <div class="flex-1 overflow-y-auto p-8 sm:p-10 print:overflow-visible print:p-0" id="print-receipt">
+    <div class="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6 print:bg-white print:overflow-visible print:p-0" id="print-receipt">
 
-      <!-- Receipt Header -->
-      <div class="text-center border-b-2 border-slate-900 pb-6 mb-6">
-        <h1 class="text-2xl font-black text-slate-900 uppercase tracking-widest">Payment Receipt</h1>
-        <p class="text-xs text-slate-500 mt-1">Manage-Your-Money</p>
-      </div>
+      <!-- Main Document Container -->
+      <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 print:border-none print:shadow-none print:p-0">
 
-      <!-- Info Grid -->
-      <div class="grid grid-cols-2 gap-4 mb-6 text-sm">
-        <div>
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Billed To</p>
-          <p class="font-bold text-slate-900">{{ renter().name }}</p>
-          <p class="text-slate-600">Room {{ renter().roomNumber }}</p>
-          <p class="text-slate-600">{{ renter().propertyName }}</p>
+        <!-- Header -->
+        <div class="text-center border-b-2 border-slate-900 pb-6 mb-6">
+          <h1 class="text-2xl font-black text-slate-900 uppercase tracking-widest">Payment Receipt</h1>
+          <p class="text-xs text-slate-500 mt-1">Manage-Your-Money</p>
         </div>
-        <div class="text-right">
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Receipt Date</p>
-          <p class="font-medium text-slate-900">{{ generatedDate }}</p>
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-3 mb-1">Billing Period</p>
-          <p class="font-medium text-slate-900">
-            @if (payment().billPeriodType === 'BY_MONTH') {
-              {{ payment().fromMonth }}/{{ payment().fromYear }}
-              @if ((payment().numberOfMonths!!) > 1) { - {{ payment().toMonth }}/{{ payment().toYear }} }
-            } @else {
-              {{ formatDate(payment().fromDate) }} - {{ formatDate(payment().toDate) }}
-            }
-          </p>
+
+        <!-- 1. Renter Information -->
+        <div class="mb-6">
+          <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 border-b border-slate-100 pb-1">1. Renter Information</h3>
+          <div class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <p class="text-slate-500">Name</p>
+              <p class="font-bold text-slate-900">{{ renter().name }}</p>
+            </div>
+            <div>
+              <p class="text-slate-500">Room</p>
+              <p class="font-bold text-slate-900">{{ renter().roomNumber }}</p>
+            </div>
+            <div class="col-span-2">
+              <p class="text-slate-500">Property</p>
+              <p class="font-medium text-slate-900">{{ renter().propertyName }}</p>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <!-- Line Items Table -->
-      <table class="w-full text-sm mb-6">
-        <thead>
-        <tr class="border-y border-slate-200 text-[10px] uppercase tracking-wider text-slate-400">
-          <th class="py-2 text-left font-semibold">Description</th>
-          <th class="py-2 text-right font-semibold">Amount</th>
-        </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-        <!-- House Rent -->
-        <tr>
-          <td class="py-2 text-slate-700">
-            House Rent
-            @if (payment().billPeriodType === 'BY_MONTH' && payment().numberOfMonths!! > 1) {
-              <span class="text-[11px] font-semibold text-indigo-500 ml-1">(x {{ payment().numberOfMonths }})</span>
-            }
-          </td>
-          <td class="py-2 text-right font-medium">
-            {{ payment().currencySymbol }}{{ (payment().houseRent * (payment().numberOfMonths || 1)) | number:'1.2-2' }}
-          </td>
-        </tr>
-
-        <!-- Parking -->
-          @if (payment().parkingRent > 0) {
-            <tr>
-              <td class="py-2 text-slate-700">
-                Parking
-                @if (payment().billPeriodType === 'BY_MONTH' && payment().numberOfMonths!! > 1) {
-                  <span class="text-[11px] font-semibold text-indigo-500 ml-1">(x {{ payment().numberOfMonths }})</span>
+        <!-- 2. Billing Information -->
+        <div class="mb-6">
+          <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 border-b border-slate-100 pb-1">2. Billing Information</h3>
+          <div class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <p class="text-slate-500">Payment Date</p>
+              <p class="font-medium text-slate-900">{{ payment().created | date:'medium' }}</p>
+            </div>
+            <div>
+              <p class="text-slate-500">Billing Period</p>
+              <p class="font-medium text-slate-900">
+                @if (payment().billPeriodType === 'BY_MONTH') {
+                  {{ payment().fromMonth }}/{{ payment().fromYear }}
+                  @if ((payment().numberOfMonths ?? 1) > 1) { - {{ payment().toMonth }}/{{ payment().toYear }} }
+                } @else {
+                  {{ payment().fromDate | date:'dd MMM yyyy' }} - {{ payment().toDate | date:'dd MMM yyyy' }}
                 }
-              </td>
-              <td class="py-2 text-right font-medium">
-                {{ payment().currencySymbol }}{{ (payment().parkingRent * (payment().numberOfMonths || 1)) | number:'1.2-2' }}
-              </td>
-            </tr>
-          }
-
-        <!-- Electricity -->
-          @if (payment().electricityBillIncluded) {
-            <tr>
-              <td class="py-2 text-slate-700">
-                Electricity ({{ payment().elecDiffReading }} units &#64; {{ payment().elecRate }})
-              </td>
-              <td class="py-2 text-right font-medium">
-                {{ payment().currencySymbol }}{{ payment().elecTotalBill | number:'1.2-2' }}
-              </td>
-            </tr>
-          }
-
-        <!-- Extras -->
-          @for (extra of payment().extras; track extra.fieldName) {
-            <tr>
-              <td class="py-2 text-slate-700">
-                {{ extra.fieldName }}
-                @if (payment().billPeriodType === 'BY_MONTH' && payment().numberOfMonths!! > 1) {
-                  <span class="text-[11px] font-semibold text-indigo-500 ml-1">(x {{ payment().numberOfMonths }})</span>
+              </p>
+            </div>
+            <div>
+              <p class="text-slate-500">Duration</p>
+              <p class="font-medium text-slate-900">
+                @if (payment().billPeriodType === 'BY_MONTH') {
+                  {{ payment().numberOfMonths }} Month(s)
+                } @else {
+                  {{ payment().numberOfDays }} Day(s)
                 }
-              </td>
-              <td class="py-2 text-right font-medium">
-                {{ payment().currencySymbol }}{{ (extra.fieldAmount * (payment().numberOfMonths || 1)) | number:'1.2-2' }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-
-      <!-- Totals Summary -->
-      <div class="space-y-2 text-sm border-t border-slate-200 pt-4">
-        <div class="flex justify-between text-slate-600">
-          <span>Subtotal (Current Period)</span>
-          <span class="font-medium">{{ payment().currencySymbol }}{{ totalCharges() | number:'1.2-2' }}</span>
+              </p>
+            </div>
+          </div>
         </div>
 
-        @if (payment().previousDueOrAdvance !== 0) {
-          <div class="flex justify-between text-slate-600">
-            <span>Previous Balance</span>
-            <span class="font-medium" [class.text-orange-600]="payment().previousDueOrAdvance < 0">
-              {{ payment().currencySymbol }}{{ (payment().previousDueOrAdvance < 0 ? payment().previousDueOrAdvance * -1 : payment().previousDueOrAdvance) | number:'1.2-2' }}
-            </span>
+        <!-- 3. Electricity -->
+        @if (payment().electricityBillIncluded) {
+          <div class="mb-6">
+            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 border-b border-slate-100 pb-1">3. Electricity Details</h3>
+            <div class="grid grid-cols-5 gap-2 text-sm text-center bg-slate-50 rounded-lg p-3 border border-slate-100">
+              <div>
+                <p class="text-[10px] text-slate-500 uppercase">Prev</p>
+                <p class="font-medium">{{ payment().elecPreviousReading }}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-500 uppercase">Curr</p>
+                <p class="font-medium">{{ payment().elecCurrentReading }}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-500 uppercase">Diff</p>
+                <p class="font-medium text-indigo-600 font-bold">{{ payment().elecDiffReading }}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-500 uppercase">Rate</p>
+                <p class="font-medium">₹{{ payment().elecRate }}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-500 uppercase">Total</p>
+                <p class="font-bold text-slate-900">₹{{ payment().elecTotalBill }}</p>
+              </div>
+            </div>
           </div>
         }
 
-        <div class="flex justify-between font-bold text-base text-slate-900 border-t border-slate-200 pt-2 mt-2">
-          <span>Net Demand</span>
-          <span>{{ payment().currencySymbol }}{{ payment().netDemand | number:'1.2-2' }}</span>
-        </div>
-
-        <div class="flex justify-between text-slate-600">
-          <span>Amount Paid</span>
-          <span class="font-bold text-slate-900">{{ payment().currencySymbol }}{{ payment().amountPaid | number:'1.2-2' }}</span>
-        </div>
-
-        <div class="mt-4 p-3 rounded-lg flex justify-between items-center"
-             [class.bg-emerald-50]="payment().currentDueOrAdvance >= 0"
-             [class.bg-orange-50]="payment().currentDueOrAdvance < 0">
-          <span class="font-bold uppercase tracking-wider text-xs"
-                [class.text-emerald-700]="payment().currentDueOrAdvance >= 0"
-                [class.text-orange-700]="payment().currentDueOrAdvance < 0">
-            {{ payment().currentDueOrAdvance >= 0 ? 'Advance / Settled' : 'Balance Due' }}
-          </span>
-          <span class="font-black text-lg"
-                [class.text-emerald-700]="payment().currentDueOrAdvance >= 0"
-                [class.text-orange-700]="payment().currentDueOrAdvance < 0">
-            {{ payment().currencySymbol }}{{ (payment().currentDueOrAdvance < 0 ? payment().currentDueOrAdvance * -1 : payment().currentDueOrAdvance) | number:'1.2-2' }}
-          </span>
-        </div>
-      </div>
-
-      <!-- Footer -->
-      <div class="mt-12 text-center text-[10px] text-slate-400">
-        <p>This is a computer-generated receipt.</p>
-        @if (payment().note) {
-          <p class="mt-2 text-slate-500"><strong>Note:</strong> {{ payment().note }}</p>
+        <!-- 4. Extras -->
+        @if (payment().extras && payment().extras.length > 0) {
+          <div class="mb-6">
+            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 border-b border-slate-100 pb-1">4. Extras</h3>
+            <div class="space-y-1.5 text-sm">
+              @for (extra of payment().extras; track extra.fieldName) {
+                <div class="flex justify-between">
+                  <span class="text-slate-600">{{ extra.fieldName }}</span>
+                  <span class="font-medium text-slate-900">₹{{ extra.fieldAmount | number:'1.2-2' }}</span>
+                </div>
+              }
+            </div>
+          </div>
         }
-      </div>
 
+        <!-- 5. Total Rent Calculations -->
+        <div class="mb-6">
+          <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 border-b border-slate-100 pb-1">5. Bill Summary</h3>
+
+          <div class="space-y-2 text-sm">
+            <!-- Base Charges -->
+            <div class="flex justify-between text-slate-600">
+              <span>House Rent @if((payment().numberOfMonths ?? 1) > 1) { (x {{ payment().numberOfMonths }}) }</span>
+              <span class="font-medium">₹{{ (payment().houseRent * (payment().billPeriodType === 'BY_MONTH' ? (payment().numberOfMonths ?? 1) : 1)) | number:'1.2-2' }}</span>
+            </div>
+
+            @if (payment().parkingRent > 0) {
+              <div class="flex justify-between text-slate-600">
+                <span>Parking @if((payment().numberOfMonths ?? 1) > 1) { (x {{ payment().numberOfMonths }}) }</span>
+                <span class="font-medium">₹{{ (payment().parkingRent * (payment().billPeriodType === 'BY_MONTH' ? (payment().numberOfMonths ?? 1) : 1)) | number:'1.2-2' }}</span>
+              </div>
+            }
+
+            @if (payment().electricityBillIncluded) {
+              <div class="flex justify-between text-slate-600">
+                <span>Electricity</span>
+                <span class="font-medium">₹{{ payment().elecTotalBill | number:'1.2-2' }}</span>
+              </div>
+            }
+
+            @if (payment().extras && payment().extras.length > 0) {
+              <div class="flex justify-between text-slate-600">
+                <span>Extras @if(payment().billPeriodType === 'BY_MONTH' && (payment().numberOfMonths ?? 1) > 1) { (x {{ payment().numberOfMonths }}) }</span>
+                <span class="font-medium">
+                  ₹{{ (payment().extras.reduce((sum, e) => sum + e.fieldAmount, 0) * (payment().billPeriodType === 'BY_MONTH' ? (payment().numberOfMonths ?? 1) : 1)) | number:'1.2-2' }}
+                </span>
+              </div>
+            }
+
+            <!-- Previous Balance -->
+            @if (payment().previousDueOrAdvance !== 0) {
+              <div class="flex justify-between text-slate-600 pt-1 border-t border-slate-100">
+                <span>Previous Balance</span>
+                <span class="font-medium" [class.text-orange-600]="payment().previousDueOrAdvance < 0" [class.text-emerald-600]="payment().previousDueOrAdvance > 0">
+                  {{ payment().previousDueOrAdvance < 0 ? '+' : '-' }}₹{{ (payment().previousDueOrAdvance < 0 ? payment().previousDueOrAdvance * -1 : payment().previousDueOrAdvance) | number:'1.2-2' }}
+                </span>
+              </div>
+            }
+
+            <!-- Net Demand -->
+            <div class="flex justify-between text-base font-bold text-slate-900 border-t border-slate-200 pt-2 mt-2">
+              <span>Net Demand</span>
+              <span>{{ payment().currencySymbol }}{{ payment().netDemand | number:'1.2-2' }}</span>
+            </div>
+
+            <!-- Amount Paid -->
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-600">Amount Paid</span>
+              <span class="font-bold text-slate-900">{{ payment().currencySymbol }}{{ payment().amountPaid | number:'1.2-2' }}</span>
+            </div>
+
+            <!-- Current Due/Advance Result -->
+            <div class="mt-4 p-3 rounded-lg flex justify-between items-center"
+                 [class.bg-emerald-50]="payment().currentDueOrAdvance >= 0"
+                 [class.bg-orange-50]="payment().currentDueOrAdvance < 0">
+              <span class="font-bold uppercase tracking-wider text-xs"
+                    [class.text-emerald-700]="payment().currentDueOrAdvance >= 0"
+                    [class.text-orange-700]="payment().currentDueOrAdvance < 0">
+                {{ payment().currentDueOrAdvance >= 0 ? 'Advance / Settled' : 'Balance Due' }}
+              </span>
+              <span class="font-black text-lg"
+                    [class.text-emerald-700]="payment().currentDueOrAdvance >= 0"
+                    [class.text-orange-700]="payment().currentDueOrAdvance < 0">
+                {{ payment().currencySymbol }}{{ (payment().currentDueOrAdvance < 0 ? payment().currentDueOrAdvance * -1 : payment().currentDueOrAdvance) | number:'1.2-2' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Note -->
+        @if (payment().note) {
+          <div>
+            <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 border-b border-slate-100 pb-1">6. Note</h3>
+            <p class="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100 italic">
+              "{{ payment().note }}"
+            </p>
+          </div>
+        }
+
+        <!-- Footer -->
+        <div class="mt-8 text-center text-[10px] text-slate-400">
+          <p>This is a computer-generated receipt.</p>
+        </div>
+
+      </div>
     </div>
   </div>
 </div>

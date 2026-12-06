@@ -1,20 +1,13 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RenterPaymentResponse } from '../../services/renter-payment.service';
 import { RenterResponse } from '../../models/renters.model';
+import { ScrollLockDirective } from '../../../shared/directives/scroll-lock.directive';
 
 @Component({
   selector: 'app-payment-receipt-dialog',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ScrollLockDirective],
   templateUrl: './payment-receipt-dialog.component.html',
   styleUrl: './payment-receipt-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

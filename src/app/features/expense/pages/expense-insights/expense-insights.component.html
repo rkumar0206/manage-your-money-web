@@ -1,0 +1,228 @@
+<section class="relative min-h-full w-full px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10">
+  <div class="relative z-10 mx-auto w-full max-w-7xl animate-fade-in-up">
+
+    <header class="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+      <div>
+        <p class="text-xs font-medium uppercase tracking-widest text-indigo-500">
+          Manage-Your-Money
+        </p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+          Insights
+        </h1>
+        <p class="mt-1.5 text-sm text-slate-500 sm:text-base">
+          Compare spending across the categories you choose.
+        </p>
+      </div>
+    </header>
+
+    <app-page-tabs [tabs]="tabs" />
+
+    <!-- Filters -->
+    <div
+      class="mb-5 rounded-2xl border border-white/60 bg-white/70 p-4 shadow-lg shadow-indigo-500/5 backdrop-blur-xl sm:p-5"
+    >
+      <div class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="relative">
+            <select
+              [ngModel]="preset()"
+              (ngModelChange)="onPresetChange($event)"
+              aria-label="Date range"
+              class="cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white/80 py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+            >
+              @for (p of presets; track p.value) {
+                <option [value]="p.value">{{ p.label }}</option>
+              }
+            </select>
+            <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="2"
+                stroke="currentColor"
+                class="h-3.5 w-3.5"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+              </svg>
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-500">
+            Select one or more categories to compare.
+          </p>
+
+          @if (!isLoadingCategories() && rows().length > 0) {
+            <button
+              type="button"
+              (click)="toggleSelectAllOrFirst()"
+              class="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:text-slate-900 hover:shadow-md active:translate-y-0 active:scale-95"
+            >
+              {{ isAllSelected() ? 'Keep first only' : 'Select all' }}
+            </button>
+          }
+        </div>
+
+        <div>
+          @if (isLoadingCategories()) {
+            <div class="flex flex-wrap gap-2">
+              @for (i of [1, 2, 3, 4, 5]; track i) {
+                <div class="h-7 w-24 animate-pulse rounded-full bg-slate-200/70"></div>
+              }
+            </div>
+          } @else if (rows().length === 0) {
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <span>No categories yet.</span>
+              <a
+                routerLink="/categories/new"
+                class="font-semibold text-indigo-600 transition-colors hover:text-indigo-500"
+              >
+                Create a category
+              </a>
+            </div>
+          } @else {
+            <div
+              class="category-chips-scroll flex max-h-44 flex-wrap gap-2 overflow-y-auto overscroll-contain py-1 pr-1 sm:max-h-48"
+            >
+              @for (row of rows(); track row.id) {
+                <button
+                  type="button"
+                  (click)="toggleCategory(row.id)"
+                  [class]="
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 ' +
+                    (isSelected(row.id)
+                      ? 'border-indigo-200 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-500/20'
+                      : 'border-slate-200 bg-white/60 text-slate-500 hover:border-slate-300 hover:text-slate-700')
+                  "
+                >
+                  <span class="h-2 w-2 rounded-full" [style.background]="row.color"></span>
+                  {{ row.name }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Cards -->
+    <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+      <!-- Chart + stats below graph -->
+      <div class="lg:col-span-5">
+        <app-dashboard-card
+          title="Category comparison"
+          [subtitle]="presetLabel()"
+          [loading]="(isLoadingBreakdown() && !breakdown()) || !selectionReady()"
+          [error]="errorMessage()"
+          [isEmpty]="
+            !isLoadingBreakdown() && !errorMessage() && selectedWithPercent().length === 0
+          "
+          emptyMessage="No spend in the selected categories for this period."
+          minHeight="360px"
+          (retry)="reload()"
+        >
+          <div class="relative h-64 w-full sm:h-72">
+            @if (breakdown()) {
+              <canvas
+                baseChart
+                [data]="chartData()"
+                [options]="chartOptions"
+                [type]="chartType"
+              ></canvas>
+            }
+          </div>
+
+          <div
+            class="mt-5 grid grid-cols-1 gap-3 border-t border-slate-200/70 pt-4 sm:grid-cols-3"
+          >
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                Selected total
+              </p>
+              <p class="mt-1 text-base font-bold tabular-nums tracking-tight text-slate-900">
+                {{ formattedSelectedTotal() }}
+              </p>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                % of all spending
+              </p>
+              <p class="mt-1 text-base font-bold tabular-nums tracking-tight text-slate-900">
+                {{ percentOfAll().toFixed(1) }}%
+              </p>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                Top category
+              </p>
+              @if (topSelected(); as top) {
+                <p class="mt-1 truncate text-base font-bold tracking-tight text-slate-900">
+                  {{ top.name }}
+                </p>
+                <p class="text-[11px] text-slate-500">
+                  {{ top.percent.toFixed(1) }}% of selected
+                </p>
+              } @else {
+                <p class="mt-1 text-base font-bold text-slate-300">—</p>
+              }
+            </div>
+          </div>
+        </app-dashboard-card>
+      </div>
+
+      <!-- Legend only -->
+      <div class="lg:col-span-7">
+        <app-dashboard-card
+          title="Selected categories"
+          [subtitle]="presetLabel()"
+          [loading]="(isLoadingBreakdown() && !breakdown()) || !selectionReady()"
+          [error]="errorMessage()"
+          [isEmpty]="
+            !isLoadingBreakdown() && !errorMessage() && selectedWithPercent().length === 0
+          "
+          emptyMessage="No selected categories with spend in this period."
+          minHeight="360px"
+          (retry)="reload()"
+        >
+          <ul class="space-y-2">
+            @for (item of selectedWithPercent(); track item.id) {
+              <li class="flex items-center gap-3 text-xs sm:text-sm">
+                <span class="flex min-w-0 flex-1 items-center gap-2">
+                  <span
+                    class="h-2.5 w-2.5 shrink-0 rounded-full"
+                    [style.background]="item.color"
+                  ></span>
+                  <span class="truncate text-slate-700">{{ item.name }}</span>
+                </span>
+
+                <span
+                  class="w-24 shrink-0 text-right font-semibold tabular-nums text-slate-900 sm:w-28"
+                >
+                  {{ item.formattedAmount }}
+                </span>
+
+                <span class="w-14 shrink-0 text-right tabular-nums text-slate-500">
+                  {{ item.percent.toFixed(1) }}%
+                </span>
+              </li>
+            }
+          </ul>
+        </app-dashboard-card>
+      </div>
+    </div>
+  </div>
+
+  @if (toastMessage()) {
+    <div class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
+      <div
+        class="animate-toast-in rounded-xl border border-white/10 bg-slate-900/90 px-4 py-2.5 text-xs font-semibold text-white shadow-xl shadow-slate-900/20 backdrop-blur"
+        role="status"
+        aria-live="polite"
+      >
+        {{ toastMessage() }}
+      </div>
+    </div>
+  }
+</section>

@@ -135,8 +135,9 @@ export class ExpenseListComponent {
 
   // Define the tabs for this section
   protected readonly tabs: PageTab[] = [
-    { label: 'Ledger', route: '/expenses' },
-    { label: 'Categories', route: '/categories' },
+    { label: 'Ledger', route: '/expenses', exact: true },
+    { label: 'Categories', route: '/categories', exact: true },
+    { label: 'Insights', route: '/expenses/insights', exact: true },
   ];
 
   // ===========================================================================

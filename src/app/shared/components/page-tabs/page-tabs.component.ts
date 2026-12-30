@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 
 export interface PageTab {
   label: string;
   route: string;
   comingSoon?: boolean;
+  /** When true, the tab only highlights on an exact route match (query params ignored). */
+  exact?: boolean;
 }
 
 @Component({
@@ -27,15 +29,16 @@ export interface PageTab {
               {{ tab.label }}
             </button>
           }
-
-          <!-- Render as Link otherwise -->
           @else {
             <a
               [routerLink]="tab.route"
-              routerLinkActive="bg-white shadow-sm text-indigo-600"
+              routerLinkActive="bg-white shadow-sm"
+              [routerLinkActiveOptions]="tab.exact ? exactMatchOptions : subsetMatchOptions"
               #rla="routerLinkActive"
               [attr.aria-current]="rla.isActive ? 'page' : null"
-              class="whitespace-nowrap rounded-lg px-6 py-2 text-sm font-semibold text-slate-500 transition-all duration-200 hover:text-slate-800"
+              [class.text-indigo-600]="rla.isActive"
+              [class.text-slate-500]="!rla.isActive"
+              class="whitespace-nowrap rounded-lg px-6 py-2 text-sm font-semibold transition-all duration-200 hover:text-slate-800"
             >
               {{ tab.label }}
             </a>
@@ -49,4 +52,18 @@ export interface PageTab {
 export class PageTabsComponent {
   readonly tabs = input.required<PageTab[]>();
   readonly comingSoon = output<string>();
+
+  protected readonly exactMatchOptions: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  };
+
+  protected readonly subsetMatchOptions: IsActiveMatchOptions = {
+    paths: 'subset',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  };
 }

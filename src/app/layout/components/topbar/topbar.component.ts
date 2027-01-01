@@ -12,11 +12,13 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router'; // <-- Added
 import { AuthService } from '../../../core/services/auth.service';
 import { UserProfile, UserService } from '../../../core/services/user.service';
+import { ReminderBellComponent } from '../reminder-bell/reminder-bell.component';
+
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, RouterLink], // <-- Added RouterLink
+  imports: [CommonModule, RouterLink, ReminderBellComponent],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -17,6 +17,7 @@ import { ExpenseCategoryService } from '../../services/expense-category.service'
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { CategoryFilterStore } from '../../stores/category-filter.store';
 import { PageTab, PageTabsComponent } from '../../../../shared/components/page-tabs/page-tabs.component';
+import { extractHttpErrorMessage } from '../../../shared/utils/http-error.util';
 
 @Component({
   selector: 'app-category-list',
@@ -160,6 +161,8 @@ export class CategoryListComponent {
     if (!target) return;
 
     this.deleteLoading.set(true);
+    this.errorMessage.set(null);
+
     this.categoryService
       .remove(target.id)
       .pipe(finalize(() => this.deleteLoading.set(false)))
@@ -168,8 +171,10 @@ export class CategoryListComponent {
           this.categories.update((list) => list.filter((c) => c.id !== target.id));
           this.deleteTarget.set(null);
         },
-        error: () => {
-          this.errorMessage.set('Could not delete the category. Please try again.');
+        error: (err: unknown) => {
+          this.errorMessage.set(
+            extractHttpErrorMessage(err, 'Could not delete the category. Please try again.'),
+          );
           this.deleteTarget.set(null);
         },
       });

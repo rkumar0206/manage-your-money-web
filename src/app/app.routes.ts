@@ -34,6 +34,13 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/expense/expense.routes').then((m) => m.expenseRoutes),
       },
+      {
+        path: 'bills',
+        loadChildren: () =>
+          import('./features/recurring-bills/recurring-bills.routes').then(
+            (m) => m.recurringBillRoutes,
+          ),
+      },
       // Placeholders — swap in real components later
       // { path: 'settings',   loadComponent: () => ... },
 

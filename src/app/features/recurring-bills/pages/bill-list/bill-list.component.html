@@ -310,6 +310,7 @@
             (collapseDone)="onCollapseDone(bill.id)"
           >
             <app-swipe-action-row
+              (click)="navigateToBillDetailPage(bill)"
               [actions]="swipeActionsFor(bill)"
               (actionSelected)="onSwipeAction($event, bill)"
             >

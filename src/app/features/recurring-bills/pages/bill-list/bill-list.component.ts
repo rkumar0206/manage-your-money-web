@@ -505,4 +505,8 @@ export class BillListComponent implements OnInit {
   }
 
   protected trackById = (_: number, bill: RecurringBillResponse): number => bill.id;
+
+  protected navigateToBillDetailPage(bill: RecurringBillResponse) {
+    this.router.navigate([`/bills/${bill.id}`]);
+  }
 }

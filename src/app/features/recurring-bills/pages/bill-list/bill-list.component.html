@@ -1,0 +1,434 @@
+<section class="relative min-h-full w-full px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10">
+  <div class="relative z-10 mx-auto w-full max-w-7xl animate-fade-in-up">
+
+    <!-- Header -->
+    <header class="mb-5 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
+      <div>
+        <p class="text-xs font-medium uppercase tracking-widest text-indigo-500">
+          Manage-Your-Money
+        </p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+          Bills
+        </h1>
+        <p class="mt-1.5 text-sm text-slate-500 sm:text-base">
+          Recurring bills and subscriptions.
+        </p>
+      </div>
+
+      <a
+        routerLink="/bills/new"
+        class="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/40 active:translate-y-0 active:scale-[0.98]"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>New bill</span>
+      </a>
+    </header>
+
+    <!-- Summary strip -->
+    @if (isLoading() && !summary()) {
+      <div class="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="h-[88px] animate-pulse rounded-2xl border border-white/60 bg-white/70 shadow-lg shadow-indigo-500/5 backdrop-blur-xl"></div>
+        }
+      </div>
+    } @else if (summary(); as s) {
+      <div class="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <!-- Active bills -->
+        <div class="rounded-2xl border border-white/60 bg-white/80 p-4 shadow-lg shadow-indigo-500/5 backdrop-blur-xl">
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            Active bills
+          </p>
+          <p class="mt-1.5 text-2xl font-bold leading-none tabular-nums tracking-tight text-slate-900">
+            <app-odometer [value]="s.activeCount" />
+          </p>
+          <p class="mt-1.5 text-[11px] text-slate-500">
+            @if (s.pausedCount > 0) {
+              {{ s.pausedCount }} paused
+            } @else {
+              All running
+            }
+          </p>
+        </div>
+
+        <!-- Monthly total -->
+        <div class="rounded-2xl border border-white/60 bg-white/80 p-4 shadow-lg shadow-indigo-500/5 backdrop-blur-xl">
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            Monthly total
+          </p>
+          <p class="mt-1.5 text-2xl font-bold leading-none tabular-nums tracking-tight text-slate-900">
+            <app-odometer [value]="s.monthlyTotal" prefix="₹" />
+          </p>
+          <p class="mt-1.5 text-[11px] text-slate-500">
+            Yearly {{ s.yearlyTotal | inr }}
+          </p>
+        </div>
+
+        <!-- Subscriptions -->
+        <div class="rounded-2xl border border-white/60 bg-white/80 p-4 shadow-lg shadow-indigo-500/5 backdrop-blur-xl">
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            Subscriptions / mo
+          </p>
+          <p class="mt-1.5 text-2xl font-bold leading-none tabular-nums tracking-tight text-slate-900">
+            <app-odometer [value]="s.subscriptionMonthlyTotal" prefix="₹" />
+          </p>
+          <p class="mt-1.5 text-[11px] text-slate-500">
+            Active recurring
+          </p>
+        </div>
+
+        <!-- Overdue -->
+        <div
+          class="rounded-2xl border p-4 shadow-lg backdrop-blur-xl transition-colors duration-300"
+          [class.border-red-200]="s.overdueCount > 0"
+          [class.bg-red-50/70]="s.overdueCount > 0"
+        [class.shadow-red-500/10]="s.overdueCount > 0"
+        [class.border-white/60]="s.overdueCount === 0"
+        [class.bg-white/80]="s.overdueCount === 0"
+        [class.shadow-indigo-500/5]="s.overdueCount === 0"
+        >
+        <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+          Overdue
+        </p>
+        <p
+          class="mt-1.5 text-2xl font-bold leading-none tabular-nums tracking-tight"
+          [class.text-red-700]="s.overdueCount > 0"
+          [class.text-slate-900]="s.overdueCount === 0"
+        >
+          <app-odometer [value]="s.overdueCount" />
+        </p>
+        <p class="mt-1.5 text-[11px] text-slate-500">
+          Due this week: {{ s.dueThisWeekCount }}
+        </p>
+      </div>
+      </div>
+
+      <!-- Next due banner -->
+      @if (s.nextDue; as nd) {
+        <div class="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-indigo-200/70 bg-indigo-50/70 px-4 py-3 shadow-sm backdrop-blur-xl">
+          <div class="min-w-0">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-indigo-500">
+              Next due
+            </p>
+            <p class="truncate text-sm font-semibold text-slate-900">
+              {{ nd.billName }}
+              <span class="font-normal text-slate-500">· {{ formatDate(nd.dueDate) }}</span>
+            </p>
+          </div>
+          <div class="shrink-0 text-right">
+            @if (nd.expectedAmount != null) {
+              <p class="text-sm font-bold tabular-nums text-slate-900">
+                {{ nd.expectedAmount | inr }}
+              </p>
+            }
+            <p
+              class="text-[11px] font-medium"
+              [class.text-red-600]="nd.daysUntilDue <= 0"
+              [class.text-slate-500]="nd.daysUntilDue > 0"
+            >
+              @if (nd.daysUntilDue < 0) {
+                Overdue by {{ -nd.daysUntilDue }}d
+              } @else if (nd.daysUntilDue === 0) {
+                Due today
+              } @else {
+                In {{ nd.daysUntilDue }}d
+              }
+            </p>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- Filters -->
+    <div class="mb-4 flex items-center gap-2">
+      <app-pill-glide-tabs
+        class="min-w-0 flex-1"
+        [options]="statusOptions"
+        [value]="statusFilter()"
+        size="sm"
+        (valueChange)="onStatusChange($event)"
+      />
+      <app-search-expand
+        [value]="searchTerm()"
+        placeholder="Search bills…"
+        expandedWidthClass="w-36 sm:w-56"
+        (search)="onSearch($event)"
+      />
+    </div>
+
+    <!-- Upcoming -->
+    @if (upcomingRows().length > 0) {
+      <div class="mb-5 overflow-hidden rounded-2xl border border-white/60 bg-white/70 shadow-lg shadow-indigo-500/5 backdrop-blur-xl">
+        <button
+          type="button"
+          (click)="upcomingOpen.set(!upcomingOpen())"
+          [attr.aria-expanded]="upcomingOpen()"
+          class="flex w-full items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-white/50"
+        >
+          <div class="flex items-center gap-2">
+            <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500">
+              Upcoming
+            </p>
+            <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+              {{ upcomingRows().length }}
+            </span>
+          </div>
+          <span
+            class="text-slate-400 transition-transform duration-200"
+            [class.rotate-180]="upcomingOpen()"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+            </svg>
+          </span>
+        </button>
+
+        <div
+          class="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          [class.grid-rows-[0fr]]="!upcomingOpen()"
+          [class.grid-rows-[1fr]]="upcomingOpen()"
+        >
+          <div class="min-h-0 overflow-hidden">
+            <ul class="divide-y divide-slate-200/70 border-t border-slate-200/70">
+              @for (row of upcomingRows(); track row.occurrence.id) {
+                <li>
+                  <a
+                    [routerLink]="['/bills', row.occurrence.billId]"
+                    class="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-white/60"
+                  >
+                    <div class="flex min-w-0 items-center gap-2.5">
+                      <span
+                        class="h-2 w-2 shrink-0 rounded-full"
+                        [class.bg-red-500]="row.tone === 'overdue'"
+                        [class.bg-amber-500]="row.tone === 'soon'"
+                        [class.bg-indigo-500]="row.tone === 'normal'"
+                      ></span>
+                      <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-slate-900">
+                          {{ row.occurrence.billName }}
+                        </p>
+                        <p
+                          class="text-[11px] font-medium"
+                          [class.text-red-600]="row.tone === 'overdue'"
+                          [class.text-amber-600]="row.tone === 'soon'"
+                          [class.text-slate-500]="row.tone === 'normal'"
+                        >
+                          {{ row.dueLabel }} · {{ row.relativeLabel }}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span class="shrink-0 text-sm font-semibold tabular-nums text-slate-900">
+                      @if (row.occurrence.expectedAmount != null) {
+                        {{ row.occurrence.expectedAmount | inr }}
+                      } @else {
+                        <span class="text-xs font-medium text-slate-400">Variable</span>
+                      }
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Main list -->
+    @if (isLoading() && bills().length === 0) {
+      <div class="space-y-3">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="h-[92px] animate-pulse rounded-2xl border border-white/60 bg-white/70 shadow-lg shadow-indigo-500/5 backdrop-blur-xl"></div>
+        }
+      </div>
+    } @else if (errorMessage()) {
+      <div role="alert" class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-red-200 bg-red-50/70 p-8 text-center backdrop-blur-xl">
+        <p class="text-sm font-medium text-red-700">{{ errorMessage() }}</p>
+        <button
+          type="button"
+          (click)="reload()"
+          class="rounded-xl border border-red-200 bg-white/80 px-3.5 py-2 text-xs font-semibold text-red-700 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+        >
+          Retry
+        </button>
+      </div>
+    } @else if (displayedBills().length === 0 && !isLoading()) {
+      <div class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300/70 bg-white/50 p-10 text-center backdrop-blur-sm">
+        <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-lg shadow-indigo-500/30">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-6 w-6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-base font-semibold text-slate-800">
+            @if (searchTerm().trim()) {
+              No bills match "{{ searchTerm() }}"
+            } @else if (statusFilter() !== 'ALL') {
+              No {{ statusFilter().toLowerCase() }} bills
+            } @else {
+              No recurring bills yet
+            }
+          </p>
+          <p class="mt-1 text-sm text-slate-500">
+            @if (searchTerm().trim() || statusFilter() !== 'ALL') {
+              Try a different filter.
+            } @else {
+              Create your first recurring bill to track it automatically.
+            }
+          </p>
+        </div>
+        @if (searchTerm().trim() || statusFilter() !== 'ALL') {
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="mt-1 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:text-slate-900 hover:shadow-md"
+          >
+            Clear filters
+          </button>
+        } @else {
+          <a
+            routerLink="/bills/new"
+            class="mt-1 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            New bill
+          </a>
+        }
+      </div>
+    } @else {
+      <cdk-virtual-scroll-viewport
+        [itemSize]="116"
+        class="bills-scroll-viewport"
+        (scrolledIndexChange)="onScrollIndexChange($event)"
+      >
+        <div *cdkVirtualFor="let bill of displayedBills(); trackBy: trackById" class="mb-3">
+          <div
+            [appCollapseOnRemove]="removingId() === bill.id"
+            (collapseDone)="onCollapseDone(bill.id)"
+          >
+            <app-swipe-action-row
+              [actions]="swipeActionsFor(bill)"
+              (actionSelected)="onSwipeAction($event, bill)"
+            >
+              <article
+                class="group relative flex items-start gap-3 rounded-2xl border border-white/60 bg-white/80 p-4 shadow-lg shadow-indigo-500/5 backdrop-blur-xl transition-all duration-300 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/10"
+                [class.opacity-60]="busyBillId() === bill.id"
+              >
+                <!-- Kind icon -->
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-100 via-slate-50 to-fuchsia-100 text-indigo-500 shadow-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" class="h-5 w-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="kindIcon(bill)" />
+                  </svg>
+                </div>
+
+                <!-- Main -->
+                <div class="min-w-0 flex-1 pr-10">
+                  <div class="flex items-center gap-2">
+                    <p class="truncate text-sm font-semibold text-slate-900">
+                      {{ bill.name }}
+                    </p>
+                    @if (bill.status !== 'ACTIVE') {
+                      <span
+                        [class]="'shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ' + statusBadge(bill.status).pillClass"
+                      >
+                        {{ statusBadge(bill.status).label }}
+                      </span>
+                    }
+                  </div>
+
+                  <p class="mt-0.5 truncate text-[11px] text-slate-500">
+                    @if (bill.categoryName) {
+                      {{ bill.categoryName }} ·
+                    }
+                    {{ scheduleText(bill) }}
+                  </p>
+
+                  <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span class="text-sm font-bold tabular-nums text-slate-900">
+                      @if (bill.amount != null) {
+                        {{ bill.amount | inr }}
+                      } @else {
+                        <span class="text-xs font-semibold text-slate-500">Variable</span>
+                      }
+                    </span>
+                    <span
+                      class="text-[11px] font-medium"
+                      [class.text-red-600]="nextDueInfo(bill).tone === 'overdue'"
+                      [class.text-amber-600]="nextDueInfo(bill).tone === 'soon'"
+                      [class.text-slate-400]="nextDueInfo(bill).tone === 'muted'"
+                      [class.text-slate-500]="nextDueInfo(bill).tone === 'normal'"
+                    >
+                      · {{ nextDueInfo(bill).text }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Origin menu -->
+                <div class="absolute right-2 top-2">
+                  <app-origin-menu
+                    [items]="menuItemsFor(bill)"
+                    (selected)="onMenuAction($event, bill)"
+                  />
+                </div>
+              </article>
+            </app-swipe-action-row>
+          </div>
+        </div>
+      </cdk-virtual-scroll-viewport>
+
+      @if (isLoadingMore()) {
+        <div class="mt-4 flex items-center justify-center gap-2 text-xs font-medium text-slate-500">
+          <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25" stroke-width="4" />
+            <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          Loading more…
+        </div>
+      }
+
+      @if (!hasMore() && displayedBills().length > 0) {
+        <p class="mt-6 text-center text-[11px] uppercase tracking-widest text-slate-400">
+          End of list
+        </p>
+      }
+    }
+  </div>
+
+  <!-- Archive bottom sheet -->
+  @if (archiveTarget(); as bill) {
+    <app-bottom-sheet
+      title="Archive bill"
+      [subtitle]="bill.name"
+      [dismissible]="!archiving()"
+      (closed)="onArchiveSheetClosed()"
+    >
+      <div class="space-y-4">
+        <div class="rounded-xl border border-red-200 bg-red-50/70 p-3.5 text-sm text-red-700">
+          Archiving removes all pending occurrences and cancels their reminders. Paid and skipped history is kept.
+        </div>
+
+        <app-hold-to-confirm
+          label="Hold to archive"
+          holdingLabel="Keep holding…"
+          doneLabel="Archived"
+          [duration]="1200"
+          [disabled]="archiving()"
+          [iconPath]="archiveIcon"
+          (confirmed)="confirmArchive(bill)"
+        />
+
+        <button
+          type="button"
+          (click)="closeArchiveSheet()"
+          [disabled]="archiving()"
+          class="w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:text-slate-900 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+        >
+          Cancel
+        </button>
+      </div>
+    </app-bottom-sheet>
+  }
+</section>

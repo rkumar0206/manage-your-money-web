@@ -1,0 +1,581 @@
+<section class="relative min-h-full w-full px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10">
+  <div class="relative z-10 mx-auto w-full max-w-6xl animate-fade-in-up">
+
+    <!-- Header -->
+    <header class="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+      <div>
+        <a
+          [routerLink]="isEdit() ? ['/bills', id()] : ['/bills']"
+          class="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-indigo-600"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+          </svg>
+          {{ isEdit() ? 'Back to bill' : 'Back to bills' }}
+        </a>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+          {{ isEdit() ? 'Edit bill' : 'New bill' }}
+        </h1>
+        <p class="mt-1.5 text-sm text-slate-500 sm:text-base">
+          {{ isEdit()
+          ? 'Update the schedule. Future pending occurrences will be regenerated.'
+          : 'Set up a recurring bill or subscription.' }}
+        </p>
+      </div>
+
+      <!-- Mobile preview toggle -->
+      <button
+        type="button"
+        (click)="togglePreview()"
+        [attr.aria-expanded]="previewOpen()"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:text-slate-900 hover:shadow-md lg:hidden"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-4 w-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+        </svg>
+        {{ previewOpen() ? 'Hide preview' : 'Preview' }}
+      </button>
+    </header>
+
+    @if (isPrefetching()) {
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div class="space-y-4 lg:col-span-3">
+          <div class="h-11 w-full animate-pulse rounded-xl bg-slate-200/70"></div>
+          <div class="h-11 w-full animate-pulse rounded-xl bg-slate-200/70"></div>
+          <div class="h-24 w-full animate-pulse rounded-xl bg-slate-200/70"></div>
+          <div class="h-11 w-full animate-pulse rounded-xl bg-slate-200/70"></div>
+        </div>
+        <div class="hidden lg:col-span-2 lg:block">
+          <div class="h-64 w-full animate-pulse rounded-2xl bg-slate-200/70"></div>
+        </div>
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+
+        <!-- ================= FORM ================= -->
+        <div class="lg:col-span-3">
+          <form
+            [formGroup]="form"
+            (ngSubmit)="onSubmit()"
+            novalidate
+            class="space-y-5 rounded-2xl border border-white/60 bg-white/70 p-5 shadow-lg shadow-indigo-500/5 backdrop-blur-xl sm:p-6"
+          >
+            @if (archivedWarning()) {
+              <div role="alert" class="flex items-start gap-2 rounded-xl border border-slate-300 bg-slate-100 p-3 text-sm text-slate-700">
+                <span>Archived bills cannot be edited. Create a new bill instead.</span>
+              </div>
+            }
+
+            @if (isEdit() && !archivedWarning()) {
+              <div class="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="mt-0.5 h-4 w-4 shrink-0">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
+                </svg>
+                <span>
+                  Changing the amount, frequency, or dates will replace future pending occurrences and their reminders. Paid and skipped history is preserved.
+                </span>
+              </div>
+            }
+
+            @if (errorMessage()) {
+              <div role="alert" class="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 animate-shake">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="mt-0.5 h-4 w-4 shrink-0">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                </svg>
+                <span>{{ errorMessage() }}</span>
+              </div>
+            }
+
+            <!-- Name -->
+            <div class="group">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="name" class="block text-sm font-medium text-slate-700">
+                  Name <span class="text-red-500">*</span>
+                </label>
+                <span class="text-[11px] font-medium text-slate-400">
+                  {{ nameCtrl.value.length }}/255
+                </span>
+              </div>
+              <input
+                id="name"
+                type="text"
+                formControlName="name"
+                maxlength="255"
+                placeholder="e.g. Netflix, House rent, SIP"
+                autocomplete="off"
+                class="w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                [class.!border-red-400]="nameCtrl.touched && nameCtrl.invalid"
+              />
+              @if (nameCtrl.touched && nameCtrl.invalid) {
+                <p class="mt-1.5 text-xs text-red-600 animate-fade-in">
+                  @if (nameCtrl.errors?.['required']) { Name is required. }
+                  @else if (nameCtrl.errors?.['maxlength']) { Name must not exceed 255 characters. }
+                </p>
+              }
+            </div>
+
+            <!-- Kind + Category -->
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="kind" class="mb-1.5 block text-sm font-medium text-slate-700">Type</label>
+                <div class="relative">
+                  <select
+                    id="kind"
+                    formControlName="kind"
+                    class="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white/80 py-3 pl-3 pr-9 text-sm font-medium text-slate-700 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                  >
+                    @for (k of kindOptions; track k.value) {
+                      <option [value]="k.value">{{ k.label }}</option>
+                    }
+                  </select>
+                  <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label for="categoryId" class="mb-1.5 block text-sm font-medium text-slate-700">
+                  Category <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    id="categoryId"
+                    formControlName="categoryId"
+                    class="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white/80 py-3 pl-3 pr-9 text-sm font-medium text-slate-700 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                    [class.!border-red-400]="categoryCtrl.touched && categoryCtrl.invalid"
+                  >
+                    <option [ngValue]="null" disabled>Select a category</option>
+                    @for (cat of categories(); track cat.id) {
+                      <option [ngValue]="cat.id">{{ cat.name }}</option>
+                    }
+                  </select>
+                  <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                    </svg>
+                  </span>
+                </div>
+                @if (categoryCtrl.touched && categoryCtrl.invalid) {
+                  <p class="mt-1.5 text-xs text-red-600 animate-fade-in">Please choose a category.</p>
+                }
+              </div>
+            </div>
+
+            <!-- Amount type (pill glide) -->
+            <div>
+              <p class="mb-2 text-sm font-medium text-slate-700">Amount type</p>
+              <app-pill-glide-tabs
+                [options]="amountTypePillOptions"
+                [value]="amountType()!!"
+                size="sm"
+                ariaLabel="Amount type"
+                (valueChange)="onAmountTypeChange($event)"
+              />
+            </div>
+
+            <!-- Amount (fixed only) -->
+            @if (!isVariable()) {
+              <div class="group animate-fade-in">
+                <label for="amount" class="mb-1.5 block text-sm font-medium text-slate-700">
+                  Amount <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 transition-colors group-focus-within:text-indigo-500">
+                    ₹
+                  </span>
+                  <input
+                    id="amount"
+                    type="number"
+                    inputmode="decimal"
+                    step="0.01"
+                    min="0"
+                    formControlName="amount"
+                    placeholder="0.00"
+                    class="w-full rounded-xl border border-slate-200 bg-white/80 py-3 pl-8 pr-3 text-sm font-semibold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                    [class.!border-red-400]="amountCtrl.touched && amountCtrl.invalid"
+                  />
+                </div>
+                @if (amountCtrl.touched && amountCtrl.invalid) {
+                  <p class="mt-1.5 text-xs text-red-600 animate-fade-in">
+                    @if (amountCtrl.errors?.['required']) { Amount is required for fixed bills. }
+                    @else if (amountCtrl.errors?.['min']) { Amount cannot be negative. }
+                  </p>
+                }
+              </div>
+            } @else {
+              <div class="rounded-xl border border-dashed border-slate-300 bg-white/50 px-4 py-3 text-xs text-slate-500 animate-fade-in">
+                Variable bill — you'll enter the actual amount each time you mark an occurrence as paid.
+              </div>
+            }
+
+            <!-- Frequency + interval -->
+            <div class="space-y-3">
+              <div>
+                <p class="mb-2 text-sm font-medium text-slate-700">Repeats</p>
+                <app-pill-glide-tabs
+                  [options]="frequencyPillOptions"
+                  [value]="frequency()!!"
+                  size="sm"
+                  ariaLabel="Frequency"
+                  (valueChange)="onFrequencyChange($event)"
+                />
+              </div>
+
+              <div class="flex items-end gap-3">
+                <div class="w-28">
+                  <label for="interval" class="mb-1.5 block text-xs font-medium text-slate-600">
+                    Every
+                  </label>
+                  <input
+                    id="interval"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="365"
+                    step="1"
+                    [ngModel]="interval()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="onIntervalInput($event)"
+                    class="w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2.5 text-center text-sm font-semibold text-slate-900 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                    [class.!border-red-400]="intervalCtrl.touched && intervalCtrl.invalid"
+                  />
+                </div>
+                <p class="pb-3 text-sm font-medium text-slate-600">{{ intervalSuffix() }}</p>
+                <p class="ml-auto pb-3 text-xs text-slate-500">{{ scheduleText() }}</p>
+              </div>
+              @if (intervalCtrl.touched && intervalCtrl.invalid) {
+                <p class="text-xs text-red-600 animate-fade-in">Interval must be between 1 and 365.</p>
+              }
+            </div>
+
+            <!-- Dates -->
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="startDate" class="mb-1.5 block text-sm font-medium text-slate-700">
+                  Start date <span class="text-red-500">*</span>
+                </label>
+                <input
+                  id="startDate"
+                  type="date"
+                  formControlName="startDate"
+                  class="w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                  [class.!border-red-400]="startDateCtrl.touched && startDateCtrl.invalid"
+                />
+              </div>
+              <div>
+                <label for="endDate" class="mb-1.5 block text-sm font-medium text-slate-700">
+                  End date
+                  <span class="ml-1 text-[11px] font-normal text-slate-400">optional</span>
+                </label>
+                <input
+                  id="endDate"
+                  type="date"
+                  formControlName="endDate"
+                  class="w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                  [class.!border-red-400]="!!endDateError()"
+                />
+              </div>
+            </div>
+            @if (endDateError(); as err) {
+              <p class="text-xs text-red-600 animate-fade-in">{{ err }}</p>
+            }
+
+            <!-- Auto-post toggle (squash switch) -->
+            <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-white/60 px-4 py-3">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-slate-800">Auto-post</p>
+                <p class="mt-0.5 text-xs text-slate-500">
+                  @if (isVariable()) {
+                    Only available for fixed-amount bills.
+                  } @else {
+                    Automatically record an expense when the bill is due.
+                  }
+                </p>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                [attr.aria-checked]="autoPostValue()"
+                [attr.aria-label]="'Auto-post'"
+                [disabled]="isVariable()"
+                (click)="toggleAutoPost()"
+                class="toggle-track relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                [class.bg-gradient-to-r]="autoPostValue()"
+                [class.from-indigo-500]="autoPostValue()"
+                [class.to-fuchsia-500]="autoPostValue()"
+                [class.bg-slate-300]="!autoPostValue()"
+              >
+                <span
+                  class="toggle-knob absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-md transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+                  [class.translate-x-5]="autoPostValue()"
+                  [class.scale-x-90]="autoPostValue()"
+                ></span>
+              </button>
+            </div>
+
+            <!-- Reminder days -->
+            <div>
+              <label for="reminderDays" class="mb-1.5 block text-sm font-medium text-slate-700">
+                Remind me before
+              </label>
+              <div class="flex items-center gap-3">
+                <input
+                  id="reminderDays"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="30"
+                  step="1"
+                  formControlName="reminderDaysBefore"
+                  class="w-24 rounded-xl border border-slate-200 bg-white/80 px-3 py-2.5 text-center text-sm font-semibold text-slate-900 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                  [class.!border-red-400]="reminderCtrl.touched && reminderCtrl.invalid"
+                />
+                <span class="text-sm text-slate-600">day(s) before due</span>
+              </div>
+              @if (reminderCtrl.touched && reminderCtrl.invalid) {
+                <p class="mt-1.5 text-xs text-red-600 animate-fade-in">Enter 0–30 days.</p>
+              }
+            </div>
+
+            <!-- Payment methods -->
+            <div>
+              <p class="mb-2 text-sm font-medium text-slate-700">
+                Payment methods
+                <span class="ml-1 text-[11px] font-normal text-slate-400">optional · multi-select</span>
+              </p>
+              <div class="flex flex-wrap gap-2">
+                @for (m of paymentMethodOptions(); track m.value) {
+                  <button
+                    type="button"
+                    (click)="toggleMethod(m.value)"
+                    [class]="
+                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 ' +
+                      (isMethodSelected(m.value)
+                        ? m.pillClass + ' ring-2 ring-indigo-500/20'
+                        : 'border-slate-200 bg-white/60 text-slate-500 hover:border-slate-300 hover:text-slate-700')
+                    "
+                  >
+                    @if (isMethodSelected(m.value)) {
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
+                        <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                      </svg>
+                    }
+                    {{ m.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="group">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="description" class="block text-sm font-medium text-slate-700">
+                  Description
+                  <span class="ml-1 text-[11px] font-normal text-slate-400">optional</span>
+                </label>
+                <span class="text-[11px] font-medium text-slate-400">
+                  {{ descriptionCtrl.value.length }}/255
+                </span>
+              </div>
+              <textarea
+                id="description"
+                formControlName="description"
+                rows="2"
+                maxlength="255"
+                placeholder="Short note about this bill"
+                class="w-full resize-none rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+              ></textarea>
+            </div>
+
+            <!-- Note -->
+            <div class="group">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="note" class="block text-sm font-medium text-slate-700">
+                  Note
+                  <span class="ml-1 text-[11px] font-normal text-slate-400">optional</span>
+                </label>
+                <span class="text-[11px] font-medium text-slate-400">
+                  {{ noteCtrl.value.length }}/500
+                </span>
+              </div>
+              <textarea
+                id="note"
+                formControlName="note"
+                rows="2"
+                maxlength="500"
+                placeholder="Anything worth remembering about this bill"
+                class="w-full resize-none rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+              ></textarea>
+            </div>
+
+            <!-- Actions -->
+            <div class="mt-6 flex flex-col-reverse gap-3 border-t border-slate-200/70 pt-5 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                (click)="onCancel()"
+                [disabled]="isLoading()"
+                class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:text-slate-900 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                [disabled]="isLoading() || archivedWarning()"
+                class="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/40 active:translate-y-0 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              >
+                @if (isLoading()) {
+                  <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity="0.25" stroke-width="4" />
+                    <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                  </svg>
+                  <span>{{ isEdit() ? 'Saving…' : 'Creating…' }}</span>
+                } @else {
+                  <span>{{ isEdit() ? 'Save changes' : 'Create bill' }}</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                  </svg>
+                }
+                <span class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ================= LIVE PREVIEW ================= -->
+        <div
+          class="lg:col-span-2 lg:sticky lg:top-6 lg:self-start"
+          [class.hidden]="!previewOpen()"
+          [class.lg:block]="true"
+        >
+          <p class="mb-3 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            Live preview
+          </p>
+
+          <article class="overflow-hidden rounded-2xl border border-white/60 bg-white/80 shadow-lg shadow-indigo-500/5 backdrop-blur-xl">
+            <!-- Top strip -->
+            <div class="relative flex items-start gap-3 p-5">
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-md shadow-indigo-500/30">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" class="h-5 w-5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-base font-bold leading-tight text-slate-900">
+                  {{ preview().name }}
+                </p>
+                <p class="mt-0.5 text-xs text-slate-500">
+                  {{ preview().kindLabel }} · {{ preview().schedule }}
+                </p>
+              </div>
+
+              <div class="shrink-0 text-right">
+                @if (!preview().isVariable && preview().amount != null) {
+                  <p class="text-lg font-black tabular-nums tracking-tight text-slate-900">
+                    {{ preview().amount! | inr }}
+                  </p>
+                } @else {
+                  <p class="text-sm font-bold text-slate-600">Variable</p>
+                }
+              </div>
+            </div>
+
+            <!-- Meta strip -->
+            <div class="grid grid-cols-2 gap-px border-y border-slate-200/70 bg-slate-200/60">
+              <div class="bg-white/80 px-4 py-3">
+                <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Monthly</p>
+                <p class="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
+                  @if (preview().monthlyEq != null) {
+                    {{ preview().monthlyEq! | inr }}
+                  } @else {
+                    —
+                  }
+                </p>
+              </div>
+              <div class="bg-white/80 px-4 py-3">
+                <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Yearly</p>
+                <p class="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
+                  @if (preview().yearlyEq != null) {
+                    {{ preview().yearlyEq! | inr }}
+                  } @else {
+                    —
+                  }
+                </p>
+              </div>
+            </div>
+
+            <!-- Next dates -->
+            <div class="p-5">
+              <p class="mb-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                Next due dates
+              </p>
+
+              @if (preview().nextDates.length > 0) {
+                <ol class="space-y-1.5">
+                  @for (d of preview().nextDates; track d; let i = $index) {
+                    <li
+                      class="preview-date flex items-center gap-2.5 rounded-lg border border-slate-200/70 bg-slate-50/80 px-3 py-1.5 text-xs"
+                      [style.animation-delay.ms]="i * 60"
+                    >
+                      <span class="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700">
+                        {{ i + 1 }}
+                      </span>
+                      <span class="font-medium text-slate-700">{{ formatDate(d) }}</span>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p class="text-xs italic text-slate-400">
+                  Set a valid start date to preview upcoming due dates.
+                </p>
+              }
+
+              <div class="mt-4 space-y-2 border-t border-slate-200/70 pt-4 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">Category</span>
+                  <span class="font-semibold text-slate-800">{{ preview().categoryName ?? '—' }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">Reminder</span>
+                  <span class="font-semibold text-slate-800">
+                    @if (preview().reminderDays > 0) {
+                      {{ preview().reminderDays }}d before
+                    } @else {
+                      On due date
+                    }
+                  </span>
+                </div>
+                @if (preview().autoPost) {
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-500">Auto-post</span>
+                    <span class="rounded-full bg-fuchsia-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-fuchsia-700">
+                      Enabled
+                    </span>
+                  </div>
+                }
+                @if (preview().methods.length > 0) {
+                  <div>
+                    <p class="text-slate-500">Payment methods</p>
+                    <div class="mt-1.5 flex flex-wrap gap-1.5">
+                      @for (m of preview().methods; track m) {
+                        <span [class]="methodPillClass(m)">{{ methodLabel(m) }}</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <span class="pointer-events-none block h-1 w-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 opacity-70"></span>
+          </article>
+        </div>
+      </div>
+    }
+  </div>
+</section>

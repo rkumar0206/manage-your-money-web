@@ -196,9 +196,12 @@ export class ReminderBellComponent {
       ])
       .withPush(true);
 
+    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 360;
+    const panelWidth = Math.min(360, Math.max(280, viewportWidth - 24));
+
     this.overlayRef = this.overlay.create({
       positionStrategy,
-      width: 'min(360px, calc(100vw - 1.5rem))',
+      width: panelWidth,
       hasBackdrop: true,
       backdropClass: 'cdk-overlay-transparent-backdrop',
       scrollStrategy: this.overlay.scrollStrategies.reposition(),

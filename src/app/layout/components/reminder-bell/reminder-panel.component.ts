@@ -44,15 +44,15 @@ const ICONS = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex max-h-[min(72dvh,580px)] flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl"
+      class="flex w-full min-w-0 max-h-[min(72dvh,580px)] flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl"
     >
       <!-- Header -->
       <header
-        class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 px-4 py-3"
+        class="flex w-full min-w-0 shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 px-4 py-3"
       >
-        <div class="flex items-center gap-2.5">
+        <div class="flex min-w-0 items-center gap-2.5">
           <span
-            class="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-md shadow-indigo-500/25"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-md shadow-indigo-500/25"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -65,13 +65,13 @@ const ICONS = {
               <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="icons.bell" />
             </svg>
           </span>
-          <div>
-            <p class="text-sm font-bold text-slate-900">Reminders</p>
-            <p class="text-[11px] text-slate-500">{{ store.count() }} due now</p>
+          <div class="min-w-0">
+            <p class="truncate text-sm font-bold text-slate-900">Reminders</p>
+            <p class="truncate text-[11px] text-slate-500">{{ store.count() }} due now</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-0.5">
+        <div class="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
             (click)="reload()"
@@ -113,7 +113,7 @@ const ICONS = {
       </header>
 
       <!-- Body -->
-      <div class="min-h-0 flex-1 overflow-y-auto p-2.5">
+      <div class="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-2.5">
         @if (
           store.isLoadingActive() &&
           store.reminders().length === 0 &&
@@ -121,7 +121,7 @@ const ICONS = {
         ) {
           <div class="space-y-2 p-1">
             @for (i of [1, 2, 3]; track i) {
-              <div class="h-16 animate-pulse rounded-xl bg-slate-200/70"></div>
+              <div class="h-16 w-full animate-pulse rounded-xl bg-slate-200/70"></div>
             }
           </div>
         } @else if (store.activeError() && store.reminders().length === 0) {
@@ -169,20 +169,23 @@ const ICONS = {
               Due now
             </p>
 
-            <ul class="space-y-2">
+            <ul class="w-full min-w-0 space-y-2">
               @for (r of store.reminders(); track r.id) {
                 <li
+                  class="w-full min-w-0"
                   [appCollapseOnRemove]="removingId() === r.id"
                   (collapseDone)="onCollapseDone(r, true)"
                 >
                   <app-swipe-action-row
                     [actions]="swipeActionsFor(r)"
-                    [actionWidthPx]="68"
+                    [actionWidthPx]="64"
                     (actionSelected)="onSwipe($event, r)"
                   >
-                    <article class="rounded-xl border border-slate-200/80 bg-white/90 shadow-sm">
+                    <article
+                      class="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white/90 shadow-sm"
+                    >
                       <div
-                        class="flex items-start gap-2.5 p-3"
+                        class="flex w-full min-w-0 items-start gap-2 p-3"
                         [class.cursor-pointer]="r.occurrence != null"
                         (click)="onRowClick(r)"
                       >
@@ -212,18 +215,21 @@ const ICONS = {
 
                         <!-- Text -->
                         <div class="min-w-0 flex-1">
-                          <p class="truncate text-sm font-semibold text-slate-900">
+                          <p
+                            class="min-w-0 truncate text-sm font-semibold text-slate-900"
+                            [title]="r.title"
+                          >
                             {{ r.title }}
                           </p>
 
                           @if (r.message) {
-                            <p class="mt-0.5 line-clamp-2 text-[11px] text-slate-500">
+                            <p class="mt-0.5 line-clamp-2 break-words text-[11px] text-slate-500">
                               {{ r.message }}
                             </p>
                           }
 
                           <div
-                            class="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500"
+                            class="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500"
                           >
                             @if (r.occurrence; as occ) {
                               @if (occ.status === 'OVERDUE') {
@@ -338,7 +344,7 @@ const ICONS = {
                       <!-- Inline snooze chooser -->
                       @if (snoozeOpenId() === r.id) {
                         <div
-                          class="flex items-center gap-1.5 border-t border-slate-200/70 bg-slate-50/70 px-3 py-2 animate-fade-in"
+                          class="flex w-full min-w-0 items-center gap-1.5 border-t border-slate-200/70 bg-slate-50/70 px-3 py-2 animate-fade-in"
                           (click)="$event.stopPropagation()"
                         >
                           <span
@@ -372,14 +378,15 @@ const ICONS = {
               Scheduled custom reminders
             </p>
 
-            <ul class="space-y-2">
+            <ul class="w-full min-w-0 space-y-2">
               @for (c of scheduledCustom(); track c.id) {
                 <li
+                  class="w-full min-w-0"
                   [appCollapseOnRemove]="removingId() === c.id"
                   (collapseDone)="onCollapseDone(c, false)"
                 >
                   <article
-                    class="flex items-start gap-2.5 rounded-xl border border-slate-200/70 bg-slate-50/60 p-3"
+                    class="flex w-full min-w-0 items-start gap-2.5 rounded-xl border border-slate-200/70 bg-slate-50/60 p-3"
                   >
                     <div
                       class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fuchsia-100 text-fuchsia-600 shadow-sm"
@@ -397,9 +404,14 @@ const ICONS = {
                     </div>
 
                     <div class="min-w-0 flex-1">
-                      <p class="truncate text-sm font-semibold text-slate-800">{{ c.title }}</p>
+                      <p
+                        class="min-w-0 truncate text-sm font-semibold text-slate-800"
+                        [title]="c.title"
+                      >
+                        {{ c.title }}
+                      </p>
                       @if (c.message) {
-                        <p class="mt-0.5 line-clamp-2 text-[11px] text-slate-500">
+                        <p class="mt-0.5 line-clamp-2 break-words text-[11px] text-slate-500">
                           {{ c.message }}
                         </p>
                       }
@@ -438,7 +450,7 @@ const ICONS = {
       </div>
 
       <!-- Footer -->
-      <footer class="shrink-0 border-t border-slate-200/70 p-2.5">
+      <footer class="w-full min-w-0 shrink-0 border-t border-slate-200/70 p-2.5">
         <button
           type="button"
           (click)="onCreate()"
@@ -463,6 +475,9 @@ const ICONS = {
     `
       :host {
         display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         animation: reminder-panel-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
       }
       @keyframes reminder-panel-in {

@@ -135,6 +135,8 @@ export class BillListComponent implements OnInit {
   ];
 
   private readonly reminderStore = inject(ReminderStore);
+  /** Card height (~96px) + 12px bottom gap. Keep in sync with the template. */
+  protected readonly itemSize = 108;
 
   // ---- Derived ----
   protected readonly displayedBills = computed<RecurringBillResponse[]>(() => {
@@ -509,4 +511,15 @@ export class BillListComponent implements OnInit {
   protected navigateToBillDetailPage(bill: RecurringBillResponse) {
     this.router.navigate([`/bills/${bill.id}`]);
   }
+
+  /**
+   * Content-driven height for the virtual scroll viewport. Clamped by
+   * `.bills-scroll-viewport { max-height: ... }` in SCSS so it scrolls only
+   * when there are enough bills to overflow, with no empty space when short.
+   */
+  protected readonly billsViewportHeight = computed(() => {
+    const count = this.displayedBills().length;
+    if (count === 0) return 0;
+    return count * this.itemSize;
+  });
 }

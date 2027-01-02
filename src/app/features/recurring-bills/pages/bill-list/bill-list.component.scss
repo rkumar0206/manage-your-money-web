@@ -18,8 +18,15 @@
 }
 
 .bills-scroll-viewport {
-  height: max(380px, calc(100dvh - 26rem));
   width: 100%;
+  max-height: calc(100dvh - 22rem);
+
+  /* CDK sets position:absolute; left:0 without width:100%, so a nowrap string
+     inside grows the wrapper past the viewport. Constrain it explicitly. */
+  ::ng-deep .cdk-virtual-scroll-content-wrapper {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

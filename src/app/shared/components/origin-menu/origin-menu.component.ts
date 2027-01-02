@@ -18,6 +18,14 @@ const DEFAULT_ICON =
   selector: 'app-origin-menu',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [
+    `
+      :host {
+        display: inline-flex;
+        flex-shrink: 0;
+      }
+    `,
+  ],
   template: `
     <button
       type="button"

@@ -15,7 +15,6 @@ export interface SwipeAction {
   id: string;
   label: string;
   iconPath: string;
-  /** Tailwind bg/text classes for the action button, e.g. 'bg-indigo-500 text-white'. */
   className: string;
 }
 
@@ -23,19 +22,27 @@ export interface SwipeAction {
   selector: 'app-swipe-action-row',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [`
+    :host {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+  `],
   template: `
-    <div class="relative overflow-hidden rounded-2xl" [class.select-none]="dragging()">
+    <div class="relative w-full min-w-0 overflow-hidden rounded-2xl" [class.select-none]="dragging()">
       <!-- Actions behind -->
-      <div class="absolute inset-y-0 right-0 flex" [style.width.px]="actionsWidth()">
+      <div
+        class="absolute inset-y-0 right-0 flex"
+        [class.hidden]="reveal() === 0"
+        [style.width.px]="actionsWidth()"
+        (click)="$event.stopPropagation()"
+      >
         @for (a of actions(); track a.id) {
           <button
             type="button"
             [attr.aria-label]="a.label"
-            class="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold"
-            [class]="
-              'flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold ' +
-              a.className
-            "
+            [class]="'flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold ' + a.className"
             [style.width.px]="actionWidthPx()"
             [style.opacity]="reveal()"
             (click)="onAction(a.id)"
@@ -47,9 +54,6 @@ export interface SwipeAction {
               stroke-width="1.8"
               stroke="currentColor"
               class="h-5 w-5"
-              [style.transform]="
-                'translateX(' + (1 - reveal()) * 10 + 'px) scale(' + (0.7 + 0.3 * reveal()) + ')'
-              "
             >
               <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="a.iconPath" />
             </svg>
@@ -60,13 +64,14 @@ export interface SwipeAction {
 
       <!-- Sliding content -->
       <div
-        class="relative z-[1] touch-pan-y"
+        class="relative z-[1] w-full min-w-0 touch-pan-y"
         [style.transform]="'translateX(' + offset() + 'px)'"
         [style.transition]="dragging() ? 'none' : 'transform 280ms cubic-bezier(0.16,1,0.3,1)'"
         (pointerdown)="onPointerDown($event)"
         (pointermove)="onPointerMove($event)"
         (pointerup)="onPointerUp($event)"
         (pointercancel)="onPointerUp($event)"
+        (click)="onContentClick($event)"
       >
         <ng-content></ng-content>
 
@@ -95,7 +100,9 @@ export class SwipeActionRowComponent {
   protected readonly dragging = signal(false);
   protected readonly open = signal(false);
 
-  protected readonly actionsWidth = computed(() => this.actions().length * this.actionWidthPx());
+  protected readonly actionsWidth = computed(
+    () => this.actions().length * this.actionWidthPx(),
+  );
 
   protected readonly reveal = computed(() => {
     const w = this.actionsWidth();
@@ -108,6 +115,7 @@ export class SwipeActionRowComponent {
   private startY = 0;
   private baseOffset = 0;
   private captured = false;
+  private suppressClick = false;
 
   constructor() {
     effect(() => {
@@ -126,6 +134,7 @@ export class SwipeActionRowComponent {
 
   protected onPointerDown(e: PointerEvent): void {
     if (this.disabled() || this.actions().length === 0) return;
+    this.suppressClick = false;
     this.pointerId = e.pointerId;
     this.startX = e.clientX;
     this.startY = e.clientY;
@@ -141,7 +150,6 @@ export class SwipeActionRowComponent {
 
     if (!this.captured) {
       if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
-        // vertical intent → let the page scroll
         this.pointerId = null;
         return;
       }
@@ -161,7 +169,7 @@ export class SwipeActionRowComponent {
 
     if (raw < -max) {
       const extra = raw + max;
-      raw = -max + extra * 0.25; // rubber band
+      raw = -max + extra * 0.25;
     }
     raw = Math.min(0, raw);
 
@@ -176,12 +184,29 @@ export class SwipeActionRowComponent {
     this.captured = false;
     this.dragging.set(false);
 
+    // Prevent the synthetic click from firing after a drag.
+    this.suppressClick = true;
+    setTimeout(() => (this.suppressClick = false), 0);
+
     const threshold = -this.actionsWidth() * 0.4;
     if (this.offset() < threshold) {
       this.open.set(true);
       this.offset.set(-this.actionsWidth());
       this.vibrate(8);
     } else {
+      this.close();
+    }
+  }
+
+  protected onContentClick(e: MouseEvent): void {
+    if (this.suppressClick || this.dragging()) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (this.open()) {
+      e.preventDefault();
+      e.stopPropagation();
       this.close();
     }
   }

@@ -14,14 +14,23 @@ import { ChartConfiguration } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { ExpenseStatsService } from '../../../expense/services/expense-stats.service';
 import { DashboardCardComponent } from '../../components/dashboard-card/dashboard-card.component';
-import { CategoryBreakdownResponseDTO } from '../../../expense/models/expense.model';
-import { DateRangePreset } from '../../../expense/models/expense.model';
+import {
+  CategoryBreakdownItemDTO,
+  CategoryBreakdownResponseDTO,
+  DateRangePreset,
+} from '../../../expense/models/expense.model';
 import { CHART_PALETTE, INK_TOOLTIP_BG } from '../../models/dashboard.model';
+import { CategoryDrilldownDialogComponent } from '../../dialogs/category-drilldown/category-drilldown.component';
 
 @Component({
   selector: 'app-category-breakdown',
   standalone: true,
-  imports: [CommonModule, DashboardCardComponent, BaseChartDirective],
+  imports: [
+    CommonModule,
+    DashboardCardComponent,
+    BaseChartDirective,
+    CategoryDrilldownDialogComponent,
+  ],
   templateUrl: './category-breakdown.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,12 +40,15 @@ export class CategoryBreakdownComponent {
   readonly dateRangePreset = input<DateRangePreset>('THIS_YEAR');
   readonly presetLabel = input<string>('This year');
   readonly topN = input<number>(0);
+  readonly paymentMethods = input<string[]>([]);
+  readonly year = input<number>(new Date().getFullYear());
 
   protected readonly data = signal<CategoryBreakdownResponseDTO | null>(null);
   protected readonly isLoading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly palette = CHART_PALETTE;
   protected readonly chartType = 'doughnut' as const;
+  protected readonly drilldownTarget = signal<CategoryBreakdownItemDTO | null>(null);
 
   protected readonly chartData = computed<ChartConfiguration<'doughnut'>['data']>(() => {
     const d = this.data();
@@ -82,20 +94,30 @@ export class CategoryBreakdownComponent {
     effect(() => {
       const preset = this.dateRangePreset();
       const n = this.topN();
-      untracked(() => this.load(preset, n));
+      const pm = this.paymentMethods();
+      untracked(() => this.load(preset, n, pm));
     });
   }
 
   protected reload(): void {
-    this.load(this.dateRangePreset(), this.topN());
+    this.load(this.dateRangePreset(), this.topN(), this.paymentMethods());
   }
 
-  private load(preset: DateRangePreset, topN: number): void {
+  protected openDrilldown(item: CategoryBreakdownItemDTO): void {
+    if (item.categoryId == null) return;
+    this.drilldownTarget.set(item);
+  }
+
+  protected closeDrilldown(): void {
+    this.drilldownTarget.set(null);
+  }
+
+  private load(preset: DateRangePreset, topN: number, pm: string[]): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
     this.stats
-      .getCategoryBreakdown(preset, topN)
+      .getCategoryBreakdown(preset, topN, pm.length ? pm : null)
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: (res) => this.data.set(res),

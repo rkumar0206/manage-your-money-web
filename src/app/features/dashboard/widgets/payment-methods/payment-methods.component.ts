@@ -25,10 +25,11 @@ import { CHART_PALETTE, INK_TOOLTIP_BG } from '../../models/dashboard.model';
   selector: 'app-payment-methods',
   standalone: true,
   imports: [CommonModule, DashboardCardComponent, BaseChartDirective],
-  templateUrl: 'payment-methods.component.html' ,
+  templateUrl: 'payment-methods.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentMethodsComponent {
+  readonly paymentMethods = input<string[]>([]);
   private readonly stats = inject(ExpenseStatsService);
 
   readonly dateRangePreset = input<DateRangePreset>('THIS_YEAR');
@@ -96,7 +97,7 @@ export class PaymentMethodsComponent {
     this.errorMessage.set(null);
 
     this.stats
-      .getPaymentMethodDistribution(preset)
+      .getPaymentMethodDistribution(preset, this.paymentMethods())
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: (res) => this.data.set(res),

@@ -1,8 +1,8 @@
-<section class="relative min-h-full w-full px-4 pt-6 pb-28 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10">
+<section class="relative min-h-full w-full px-4 pt-6 pb-4 sm:px-6 sm:pt-8 sm:pb-10 lg:px-10">
   <div class="relative z-10 mx-auto w-full max-w-7xl animate-fade-in-up">
 
     <!-- Header -->
-    <header class="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+    <header class="mb-5 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
       <div>
         <p class="text-xs font-medium uppercase tracking-widest text-indigo-500">
           Manage-Your-Money
@@ -16,81 +16,82 @@
       </div>
     </header>
 
-    <!-- Global filter bar -->
-    <div class="mb-6 rounded-2xl border border-white/60 bg-white/70 p-4 shadow-lg shadow-indigo-500/5 backdrop-blur-xl sm:p-5">
-      <div class="flex flex-wrap items-center gap-3">
-
-        <!-- Date range -->
-        <div class="relative">
-          <select
-            [ngModel]="dateRangePreset()"
-            (ngModelChange)="onDateRangeChange($event)"
-            aria-label="Date range"
-            class="cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white/80 py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-          >
-            @for (p of presets; track p.value) {
-              <option [value]="p.value">{{ p.label }}</option>
-            }
-          </select>
-          <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                 stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-            </svg>
-          </span>
-        </div>
-
-        <!-- Year -->
-        <div class="relative">
-          <select
-            [ngModel]="selectedYear()"
-            (ngModelChange)="onYearChange($event)"
-            aria-label="Year"
-            class="cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white/80 py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-          >
-            @for (y of availableYears(); track y) {
-              <option [value]="y">{{ y }}</option>
-            }
-          </select>
-          <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                 stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-            </svg>
-          </span>
-        </div>
-
-        <!-- Payment methods -->
-        @if (!isLoadingMethods() && availablePaymentMethods().length > 0) {
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="mr-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-              Payment
-            </span>
-            @for (m of availablePaymentMethods(); track m) {
-              <button
-                type="button"
-                (click)="togglePaymentMethod(m)"
-                [class]="'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-all duration-200 active:scale-95 ' +
-                  (isPaymentSelected(m)
-                    ? 'border-indigo-200 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-500/20'
-                    : 'border-slate-200 bg-white/60 text-slate-500 hover:border-slate-300 hover:text-slate-700')"
-              >
-                {{ methodLabel(m) }}
-              </button>
-            }
-            @if (selectedPaymentMethods().size > 0) {
-              <button
-                type="button"
-                (click)="clearPaymentMethods()"
-                class="ml-1 text-[11px] font-semibold text-indigo-600 transition-colors hover:text-indigo-500"
-              >
-                Clear
-              </button>
-            }
-          </div>
-        }
+    <!-- Compact filter chips -->
+    <div class="mb-5 flex flex-wrap items-center gap-2">
+      <!-- Date range -->
+      <div class="relative">
+        <select
+          [ngModel]="dateRangePreset()"
+          (ngModelChange)="onDateRangeChange($event)"
+          aria-label="Date range"
+          class="cursor-pointer appearance-none rounded-full border border-slate-200 bg-white/80 py-1.5 pl-3 pr-7 text-xs font-semibold text-slate-700 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+        >
+          @for (p of presets; track p.value) {
+            <option [value]="p.value">{{ p.label }}</option>
+          }
+        </select>
+        <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3 w-3">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+          </svg>
+        </span>
       </div>
+
+      <!-- Year -->
+      <div class="relative">
+        <select
+          [ngModel]="selectedYear()"
+          (ngModelChange)="onYearChange($event)"
+          aria-label="Year"
+          class="cursor-pointer appearance-none rounded-full border border-slate-200 bg-white/80 py-1.5 pl-3 pr-7 text-xs font-semibold text-slate-700 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+        >
+          @for (y of availableYears(); track y) {
+            <option [value]="y">{{ y }}</option>
+          }
+        </select>
+        <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3 w-3">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+          </svg>
+        </span>
+      </div>
+
+      <!-- Payment filter chip -->
+      <button
+        type="button"
+        (click)="openPaymentSheet()"
+        class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md active:translate-y-0"
+        [class.!border-indigo-200]="paymentFilterCount() > 0"
+        [class.!bg-indigo-50]="paymentFilterCount() > 0"
+        [class.!text-indigo-700]="paymentFilterCount() > 0"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-3.5 w-3.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
+        </svg>
+        <span>Payment</span>
+        @if (paymentFilterCount() > 0) {
+          <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-500 px-1 text-[10px] font-bold text-white">
+            {{ paymentFilterCount() }}
+          </span>
+        }
+      </button>
+
+      @if (paymentFilterCount() > 0) {
+        <button
+          type="button"
+          (click)="clearPaymentMethods()"
+          class="text-[11px] font-semibold text-indigo-600 transition-colors hover:text-indigo-500"
+        >
+          Clear
+        </button>
+      }
     </div>
+
+    <!-- Insight hero -->
+    <app-insight-hero
+      [dateRangePreset]="dateRangePreset()"
+      [paymentMethods]="[...selectedPaymentMethods()]"
+    />
 
     <!-- Widgets -->
     <div class="space-y-4 sm:space-y-5">
@@ -99,55 +100,140 @@
       <app-kpi-row
         [dateRangePreset]="dateRangePreset()"
         [presetLabel]="presetLabel()"
+        [paymentMethods]="[...selectedPaymentMethods()]"
       />
-
-      <br>
 
       <!-- Row 2: Monthly trend + Category breakdown -->
       <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <div class="lg:col-span-8">
+        <div class="min-w-0 lg:col-span-8">
           <app-monthly-trend
             [year]="selectedYear()"
             [paymentMethods]="[...selectedPaymentMethods()]"
           />
         </div>
-        <div class="lg:col-span-4">
+        <div class="min-w-0 lg:col-span-4">
           <app-category-breakdown
             [dateRangePreset]="dateRangePreset()"
             [presetLabel]="presetLabel()"
             [topN]="0"
+            [paymentMethods]="[...selectedPaymentMethods()]"
+            [year]="selectedYear()"
           />
         </div>
       </div>
 
-      <!-- Row 3: Payment methods + Day of week + Top vendors -->
-      <div class="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <div class="lg:col-span-4">
-          <app-payment-methods
-            [dateRangePreset]="dateRangePreset()"
-            [presetLabel]="presetLabel()"
-          />
+      <!-- Row 3: Payment methods + Day of week + Top vendors (snap rail on mobile) -->
+      <div>
+        <div
+          #railRef
+          (scroll)="onRailScroll()"
+          class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0"
+        >
+          <div class="w-[86%] min-w-0 shrink-0 snap-start sm:w-[60%] lg:w-auto">
+            <app-payment-methods
+              [dateRangePreset]="dateRangePreset()"
+              [presetLabel]="presetLabel()"
+              [paymentMethods]="[...selectedPaymentMethods()]"
+            />
+          </div>
+          <div class="w-[86%] min-w-0 shrink-0 snap-start sm:w-[60%] lg:w-auto">
+            <app-day-of-week
+              [dateRangePreset]="dateRangePreset()"
+              [presetLabel]="presetLabel()"
+              [paymentMethods]="[...selectedPaymentMethods()]"
+            />
+          </div>
+          <div class="w-[86%] min-w-0 shrink-0 snap-start sm:w-[60%] lg:w-auto">
+            <app-top-vendors
+              [dateRangePreset]="dateRangePreset()"
+              [presetLabel]="presetLabel()"
+              [limit]="5"
+              [paymentMethods]="[...selectedPaymentMethods()]"
+            />
+          </div>
         </div>
-        <div class="lg:col-span-4">
-          <app-day-of-week
-            [dateRangePreset]="dateRangePreset()"
-            [presetLabel]="presetLabel()"
-          />
-        </div>
-        <div class="lg:col-span-4">
-          <app-top-vendors
-            [dateRangePreset]="dateRangePreset()"
-            [presetLabel]="presetLabel()"
-            [limit]="5"
-          />
+
+        <!-- Snap dots (mobile only) -->
+        <div class="mt-1 flex justify-center gap-1.5 lg:hidden" aria-hidden="true">
+          @for (i of [0, 1, 2]; track i) {
+            <button
+              type="button"
+              (click)="scrollRailTo(i)"
+              [attr.aria-label]="'Show widget ' + (i + 1)"
+              class="h-1.5 rounded-full transition-all duration-300"
+              [class.w-4]="railIndex() === i"
+              [class.bg-indigo-500]="railIndex() === i"
+              [class.w-1.5]="railIndex() !== i"
+              [class.bg-slate-300]="railIndex() !== i"
+            ></button>
+          }
         </div>
       </div>
 
       <!-- Row 4: Heatmap -->
-      <app-daily-heatmap [year]="selectedYear()" />
+      <app-daily-heatmap
+        [year]="selectedYear()"
+        [paymentMethods]="[...selectedPaymentMethods()]"
+      />
 
       <!-- Row 5: Recent activity -->
       <app-recent-expenses />
     </div>
   </div>
+
+  <!-- Payment methods bottom sheet -->
+  @if (paymentSheetOpen()) {
+    <app-bottom-sheet
+      title="Payment methods"
+      subtitle="Filter dashboard by how you paid"
+      (closed)="closePaymentSheet()"
+    >
+      @if (availablePaymentMethods().length === 0) {
+        <p class="py-6 text-center text-xs italic text-slate-400">
+          No payment methods recorded yet.
+        </p>
+      } @else {
+        <div class="space-y-3">
+          <div class="flex flex-wrap gap-2">
+            @for (m of availablePaymentMethods(); track m) {
+              <button
+                type="button"
+                (click)="togglePaymentMethod(m)"
+                [class]="'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 active:scale-95 ' +
+                  (isPaymentSelected(m)
+                    ? 'border-indigo-200 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-500/20'
+                    : 'border-slate-200 bg-white/60 text-slate-500 hover:border-slate-300 hover:text-slate-700')"
+              >
+                @if (isPaymentSelected(m)) {
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
+                    <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                  </svg>
+                }
+                {{ methodLabel(m) }}
+              </button>
+            }
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            @if (paymentFilterCount() > 0) {
+              <button
+                type="button"
+                (click)="clearPaymentMethods()"
+                class="flex-1 rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:text-slate-900 hover:shadow-md"
+              >
+                Clear all
+              </button>
+            }
+            <button
+              type="button"
+              (click)="closePaymentSheet()"
+              class="flex-1 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition-all hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.98]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      }
+    </app-bottom-sheet>
+  }
 </section>

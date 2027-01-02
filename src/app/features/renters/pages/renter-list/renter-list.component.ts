@@ -48,7 +48,7 @@ export class RenterListComponent {
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly property = signal<Property | null>(null); // <-- Store property details
-  protected readonly dateRange = signal<DateRangePreset>('ALL_TIME'); // <-- Add filter state
+  protected readonly dateRange = signal<DateRangePreset>('THIS_MONTH'); // <-- Add filter state
   protected readonly presets = DATE_RANGE_PRESETS;
 
   // Dialog State

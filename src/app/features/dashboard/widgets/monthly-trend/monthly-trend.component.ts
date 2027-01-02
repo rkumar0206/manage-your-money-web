@@ -15,12 +15,19 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ExpenseStatsService } from '../../../expense/services/expense-stats.service';
 import { DashboardCardComponent } from '../../components/dashboard-card/dashboard-card.component';
 import { CategoryMonthlyStatsResponseDTO } from '../../../expense/models/expense.model';
-import { CHART_PALETTE, INK_GRID, INK_TEXT, INK_TOOLTIP_BG } from '../../models/dashboard.model';
+import { INK_GRID, INK_TEXT, INK_TOOLTIP_BG } from '../../models/dashboard.model';
+import {
+  PillGlideTabsComponent,
+  PillOption,
+} from '../../../../shared/components/pill-glide-tabs/pill-glide-tabs.component';
+
+type ViewMode = 'bar' | 'line';
+type SeriesMode = 'monthly' | 'cumulative';
 
 @Component({
   selector: 'app-monthly-trend',
   standalone: true,
-  imports: [CommonModule, DashboardCardComponent, BaseChartDirective],
+  imports: [CommonModule, DashboardCardComponent, BaseChartDirective, PillGlideTabsComponent],
   templateUrl: './monthly-trend.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -33,16 +40,65 @@ export class MonthlyTrendComponent {
   protected readonly data = signal<CategoryMonthlyStatsResponseDTO | null>(null);
   protected readonly isLoading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly chartType = 'bar' as const;
 
-  protected readonly chartData = computed<ChartConfiguration<'bar'>['data']>(() => {
+  protected readonly viewMode = signal<ViewMode>('bar');
+  protected readonly seriesMode = signal<SeriesMode>('monthly');
+
+  protected readonly viewOptions: PillOption[] = [
+    { value: 'bar', label: 'Bar' },
+    { value: 'line', label: 'Line' },
+  ];
+  protected readonly seriesOptions: PillOption[] = [
+    { value: 'monthly', label: 'Monthly' },
+    { value: 'cumulative', label: 'Cumulative' },
+  ];
+
+  protected readonly chartType = computed<'bar' | 'line'>(() => this.viewMode());
+
+  protected readonly chartData = computed<ChartConfiguration<'bar' | 'line'>['data']>(() => {
     const d = this.data();
+    const months = d?.months ?? [];
+
+    const raw = months.map((m) => Number(m.amount) || 0);
+    const values =
+      this.seriesMode() === 'cumulative'
+        ? raw.reduce<number[]>((acc, v, i) => {
+            acc.push((i === 0 ? 0 : acc[i - 1]) + v);
+            return acc;
+          }, [])
+        : raw;
+
+    const labels = months.map((m) => m.monthName.slice(0, 3));
+    const labelText = this.seriesMode() === 'cumulative' ? 'Cumulative' : 'Spent';
+
+    if (this.viewMode() === 'line') {
+      return {
+        labels,
+        datasets: [
+          {
+            data: values,
+            label: labelText,
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.15)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#6366f1',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            borderWidth: 2,
+          },
+        ],
+      };
+    }
+
     return {
-      labels: d?.months.map((m) => m.monthName.slice(0, 3)) ?? [],
+      labels,
       datasets: [
         {
-          data: d?.months.map((m) => Number(m.amount) || 0) ?? [],
-          label: 'Spent',
+          data: values,
+          label: labelText,
           backgroundColor: 'rgba(99, 102, 241, 0.55)',
           borderColor: '#6366f1',
           borderWidth: 1,
@@ -53,9 +109,10 @@ export class MonthlyTrendComponent {
     };
   });
 
-  protected readonly chartOptions: ChartConfiguration<'bar'>['options'] = {
+  protected readonly chartOptions = computed<ChartConfiguration<'bar' | 'line'>['options']>(() => ({
     responsive: true,
     maintainAspectRatio: false,
+    animation: { duration: 500, easing: 'easeOutQuart' },
     scales: {
       y: {
         beginAtZero: true,
@@ -93,11 +150,11 @@ export class MonthlyTrendComponent {
               style: 'currency',
               currency: 'INR',
               maximumFractionDigits: 2,
-            }).format(ctx.parsed.y ?? 0),
+            }).format(Number(ctx.parsed.y) || 0),
         },
       },
     },
-  };
+  }));
 
   constructor() {
     effect(() => {
@@ -109,6 +166,14 @@ export class MonthlyTrendComponent {
 
   protected reload(): void {
     this.load(this.year(), this.paymentMethods());
+  }
+
+  protected onViewChange(v: string): void {
+    this.viewMode.set(v as ViewMode);
+  }
+
+  protected onSeriesChange(v: string): void {
+    this.seriesMode.set(v as SeriesMode);
   }
 
   private load(year: number, paymentMethods: string[]): void {

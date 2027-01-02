@@ -7,34 +7,118 @@
   emptyMessage="No data for this year."
   (retry)="reload()"
 >
-  <!-- Legend -->
-  <div class="mb-4 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
-    <span>Less</span>
-    @for (lvl of [0, 1, 2, 3, 4]; track lvl) {
-      <span class="h-3 w-3 rounded-sm" [class]="levelClass(lvl)"></span>
+  <div card-actions class="flex flex-wrap items-center justify-end gap-2">
+    @if (bestDay(); as b) {
+      <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+        Peak · {{ formatDate(b.date) }} · {{ b.amount | inr }}
+      </span>
     }
-    <span>More</span>
+
+    <button
+      type="button"
+      (click)="toggleCollapsed()"
+      [attr.aria-expanded]="!collapsed()"
+      aria-label="Toggle heatmap"
+      class="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:scale-95"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="2"
+        stroke="currentColor"
+        class="h-4 w-4 transition-transform duration-200"
+        [class.rotate-180]="collapsed()"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+      </svg>
+    </button>
   </div>
 
-  <!-- Month grids -->
-  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-    @for (m of months(); track m.monthIndex) {
-      <div>
-        <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          {{ m.monthName }}
-        </p>
-        <div class="grid grid-cols-7 gap-0.5">
-          @for (c of m.cells; track c.date) {
-            <span
-              [class]="
-                    'aspect-square rounded-sm ' +
-                    (c.inMonth ? levelClass(c.level) : 'bg-transparent')
-                  "
-              [attr.title]="c.inMonth ? c.date + ' · ' + formatCurrency(c.amount) : null"
-            ></span>
-          }
-        </div>
+  <div
+    class="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+    [class.grid-rows-[0fr]]="collapsed()"
+    [class.grid-rows-[1fr]]="!collapsed()"
+  >
+    <div class="min-h-0 overflow-hidden">
+      <div class="mb-4 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
+        <span>Less</span>
+        @for (lvl of [0, 1, 2, 3, 4]; track lvl) {
+          <span class="h-3 w-3 rounded-sm" [class]="levelClass(lvl)"></span>
+        }
+        <span>More</span>
       </div>
-    }
+
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        @for (m of months(); track m.monthIndex) {
+          <div>
+            <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {{ m.monthName }}
+            </p>
+            <div class="grid grid-cols-7 gap-0.5">
+              @for (c of m.cells; track c.date) {
+                @if (c.inMonth) {
+                  <button
+                    type="button"
+                    (click)="openDay(c)"
+                    [class]="cellClass(c.level, true)"
+                    [attr.aria-label]="c.date + ' · ' + formatCurrency(c.amount)"
+                    [attr.title]="c.date + ' · ' + formatCurrency(c.amount)"
+                  ></button>
+                } @else {
+                  <span class="aspect-square rounded-sm bg-transparent"></span>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
   </div>
 </app-dashboard-card>
+
+@if (selectedDay(); as d) {
+  <app-bottom-sheet
+    [title]="formatDate(d.date)"
+    subtitle="Daily spending"
+    (closed)="closeDay()"
+  >
+    <div class="space-y-4">
+      <div class="rounded-2xl border border-slate-200/70 bg-slate-50/80 p-5 text-center">
+        <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+          Total spent
+        </p>
+        <p class="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-900">
+          {{ d.amount | inr }}
+        </p>
+        @if (d.amount === 0) {
+          <p class="mt-1 text-xs text-slate-500">No expenses recorded this day.</p>
+        }
+      </div>
+
+      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          (click)="closeDay()"
+          class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:text-slate-900"
+        >
+          Close
+        </button>
+
+        @if (d.amount > 0) {
+          <a
+            routerLink="/expenses"
+            [queryParams]="dayQueryParams(d.date)"
+            (click)="closeDay()"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition-all hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
+          >
+            View expenses
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+            </svg>
+          </a>
+        }
+      </div>
+    </div>
+  </app-bottom-sheet>
+}

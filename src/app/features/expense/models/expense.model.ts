@@ -11,6 +11,14 @@ export interface Expense {
   modified: string;
 }
 
+export interface SparklinePointDTO {
+  /** ISO date for DAY buckets, or 1st-of-month for MONTH buckets. */
+  date: string;
+  amount: number;
+  count: number;
+}
+
+
 export interface PaymentMethodResponse {
   methods?: string[];
 }
@@ -129,6 +137,8 @@ export interface CategoryBreakdownResponseDTO {
 export interface PaymentMethodAmountDTO {
   paymentMethod: string;
   amount: number;
+  /** Number of expense-method pairs for this method in the period. */
+  count: number;
 }
 
 export interface PaymentMethodDistributionResponseDTO {
@@ -172,6 +182,14 @@ export interface ExpenseSummaryResponseDTO {
   avgAmount: number;
   largestExpense: number;
   minAmount: number;
+  // --- added by backend Step 2/3 ---
+  largestExpenseId: number | null;
+  largestExpenseNote: string | null;
+  largestExpenseDate: string | null;
+  sparklineBucket: 'DAY' | 'MONTH' | null;
+  sparkline: SparklinePointDTO[];
+  rangeStart: string | null;
+  rangeEnd: string | null;
 }
 
 // ---------------------------------------------------------------------------

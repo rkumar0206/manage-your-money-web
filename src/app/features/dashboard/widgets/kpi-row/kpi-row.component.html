@@ -1,9 +1,7 @@
 @if (isLoading() && !summary()) {
   <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
     @for (i of [1, 2, 3, 4]; track i) {
-      <div
-        class="h-28 animate-pulse rounded-2xl border border-white/60 bg-white/70 shadow-lg shadow-indigo-500/5 backdrop-blur-xl"
-      ></div>
+      <div class="h-36 animate-pulse rounded-2xl border border-white/60 bg-white/70 shadow-lg shadow-indigo-500/5 backdrop-blur-xl"></div>
     }
   </div>
 } @else if (errorMessage()) {
@@ -19,36 +17,77 @@
   </div>
 } @else {
   <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-    @for (kpi of kpis(); track kpi.label) {
+    @for (kpi of kpis(); track kpi.key; let i = $index) {
       <div
-        class="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-4 shadow-lg shadow-indigo-500/5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/10 sm:p-5"
+        class="group relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-white/60 bg-white/80 p-4 shadow-lg shadow-indigo-500/5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/10 sm:p-5 animate-card-in"
+        [style.animation-delay.ms]="i * 60"
       >
-        <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-            {{ kpi.label }}
-          </p>
-          <span
-            class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-md shadow-indigo-500/30"
-          >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="1.8"
-                  stroke="currentColor"
-                  class="h-3.5 w-3.5"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="kpi.iconPath" />
-                </svg>
-              </span>
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+              {{ kpi.label }}
+            </p>
+            <p class="mt-2 text-xl font-bold tabular-nums tracking-tight text-slate-900 sm:text-2xl">
+              <app-odometer
+                [value]="kpi.rawValue"
+                [prefix]="kpi.prefix"
+                [showDecimals]="kpi.showDecimals"
+              />
+            </p>
+          </div>
+
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-md shadow-indigo-500/30">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-3.5 w-3.5">
+              <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="kpi.iconPath" />
+            </svg>
+          </span>
         </div>
-        <p class="text-xl font-bold tabular-nums tracking-tight text-slate-900 sm:text-2xl">
-          {{ kpi.value }}
-        </p>
-        <p class="text-[11px] text-slate-500">{{ kpi.hint }}</p>
+
+        @if (kpi.sparkline.length >= 3) {
+          <svg viewBox="0 0 100 26" class="h-7 w-full" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient [attr.id]="sparklineId(kpi)" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#6366f1" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path [attr.d]="sparklineAreaPath(kpi.sparkline)" [attr.fill]="'url(#' + sparklineId(kpi) + ')'" />
+            <path [attr.d]="sparklinePath(kpi.sparkline)" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        }
+
+        <div class="flex items-center justify-between gap-2">
+          <p class="min-w-0 truncate text-[11px] text-slate-500">
+            {{ kpi.hint }}
+          </p>
+          @if (kpi.delta != null) {
+            <span
+              class="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
+              [class.bg-red-50]="kpi.deltaInvert ? kpi.delta > 0 : kpi.delta < 0"
+              [class.text-red-600]="kpi.deltaInvert ? kpi.delta > 0 : kpi.delta < 0"
+              [class.bg-emerald-50]="kpi.deltaInvert ? kpi.delta < 0 : kpi.delta > 0"
+              [class.text-emerald-600]="kpi.deltaInvert ? kpi.delta < 0 : kpi.delta > 0"
+              [class.bg-slate-100]="kpi.delta === 0"
+              [class.text-slate-600]="kpi.delta === 0"
+              [title]="'vs previous period'"
+            >
+              @if (kpi.delta > 0) { ▲ } @else if (kpi.delta < 0) { ▼ }
+              {{ kpi.delta > 0 ? kpi.delta : -kpi.delta }}%
+            </span>
+          }
+        </div>
+
         <span
           class="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-indigo-500 to-fuchsia-500 transition-transform duration-300 group-hover:scale-x-100"
         ></span>
+
+        @if (kpi.link) {
+          <a
+            [routerLink]="kpi.link"
+            class="absolute inset-0"
+            [attr.aria-label]="'View ' + kpi.label"
+          ></a>
+        }
       </div>
     }
   </div>

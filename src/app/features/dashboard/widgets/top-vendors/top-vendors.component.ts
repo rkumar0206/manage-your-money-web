@@ -21,10 +21,12 @@ import { INK_GRID, INK_TEXT, INK_TOOLTIP_BG } from '../../models/dashboard.model
   selector: 'app-top-vendors',
   standalone: true,
   imports: [CommonModule, DashboardCardComponent, BaseChartDirective],
-  templateUrl: './top-vendors.component.html' ,
+  templateUrl: './top-vendors.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TopVendorsComponent {
+  readonly paymentMethods = input<string[]>([]);
+  readonly categoryId = input<number | null>(null);
   private readonly stats = inject(ExpenseStatsService);
 
   readonly dateRangePreset = input<DateRangePreset>('THIS_YEAR');
@@ -114,7 +116,7 @@ export class TopVendorsComponent {
     this.errorMessage.set(null);
 
     this.stats
-      .getTopVendors(preset, limit)
+      .getTopVendors(preset, limit, this.paymentMethods(), this.categoryId())
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: (res) => this.data.set(res),

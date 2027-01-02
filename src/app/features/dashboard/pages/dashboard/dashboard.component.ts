@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -23,6 +25,8 @@ import { RecentExpensesComponent } from '../../widgets/recent-expenses/recent-ex
 import { DailyHeatmapComponent } from '../../widgets/daily-heatmap/daily-heatmap.component';
 import { DashboardFilterStore } from '../../stores/dashboard-filter.store';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { BottomSheetComponent } from '../../../../shared/components/bottom-sheet/bottom-sheet.component';
+import { InsightHeroComponent } from '../../widgets/insight-hero.ts/insight-hero.component';
 
 const MIN_YEAR = 2018;
 const DASHBOARD_PRESETS = DATE_RANGE_PRESETS;
@@ -41,6 +45,8 @@ const DASHBOARD_PRESETS = DATE_RANGE_PRESETS;
     TopVendorsComponent,
     RecentExpensesComponent,
     DailyHeatmapComponent,
+    InsightHeroComponent,
+    BottomSheetComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -70,6 +76,20 @@ export class DashboardComponent {
     for (let y = current; y >= MIN_YEAR; y--) years.push(y);
     return years;
   });
+
+  // ---- Mobile snap rail for secondary widgets ----
+  protected readonly railRef = viewChild<ElementRef<HTMLDivElement>>('railRef');
+  protected readonly railIndex = signal(0);
+
+  protected readonly paymentSheetOpen = signal(false);
+  protected readonly paymentFilterCount = computed(() => this.selectedPaymentMethods().size);
+
+  protected openPaymentSheet(): void {
+    this.paymentSheetOpen.set(true);
+  }
+  protected closePaymentSheet(): void {
+    this.paymentSheetOpen.set(false);
+  }
 
   /** Human label of the current preset — passed to widgets as subtitle. */
   protected readonly presetLabel = computed(
@@ -182,5 +202,32 @@ export class DashboardComponent {
           /* silent */
         },
       });
+  }
+
+  protected onRailScroll(): void {
+    const el = this.railRef()?.nativeElement;
+    if (!el) return;
+    const children = el.children;
+    if (children.length < 2) return;
+
+    const first = children[0] as HTMLElement;
+    const second = children[1] as HTMLElement;
+    const step = second.offsetLeft - first.offsetLeft;
+    if (step <= 0) return;
+
+    const idx = Math.round(el.scrollLeft / step);
+    this.railIndex.set(Math.min(children.length - 1, Math.max(0, idx)));
+  }
+
+  protected scrollRailTo(index: number): void {
+    const el = this.railRef()?.nativeElement;
+    if (!el) return;
+    const children = el.children;
+    if (index < 0 || index >= children.length) return;
+    const target = children[index] as HTMLElement;
+    const elRect = el.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const left = el.scrollLeft + (targetRect.left - elRect.left);
+    el.scrollTo({ left, behavior: 'smooth' });
   }
 }

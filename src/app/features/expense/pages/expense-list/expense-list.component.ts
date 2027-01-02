@@ -4,10 +4,11 @@ import {
   DestroyRef,
   computed,
   inject,
-  input,
   signal,
   effect,
   untracked,
+  viewChild,
+  input,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -26,24 +27,28 @@ import {
 } from '../../models/expense.model';
 import { ExpenseService } from '../../services/expense.service';
 import { ExpenseCategoryService } from '../../../expense-category/services/expense-category.service';
-import {
-  CategoryName,
-} from '../../../expense-category/models/expense-category.model';
-import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
-import {
-  ScrollingModule,
-} from '@angular/cdk/scrolling';
-import { Overlay, OverlayRef } from '@angular/cdk/overlay';
-import { ExpenseMenuComponent } from '../../../shared/components/expense-menu/expense-menu.component';
-import { ComponentPortal } from '@angular/cdk/portal';
-import {
-  CopyExpenseDialogComponent
-} from '../../../shared/components/copy-expense-dialog/copy-expense-dialog.component';
-import {
-  MoveExpenseDialogComponent
-} from '../../../shared/components/move-expense-dialog/move-expense-dialog.component';
+import { CategoryName } from '../../../expense-category/models/expense-category.model';
+import { ScrollingModule } from '@angular/cdk/scrolling';
+import { CopyExpenseDialogComponent } from '../../../shared/components/copy-expense-dialog/copy-expense-dialog.component';
+import { MoveExpenseDialogComponent } from '../../../shared/components/move-expense-dialog/move-expense-dialog.component';
 import { ExpenseFilterStore } from '../../stores/expense-filter.store';
-import { PageTab, PageTabsComponent } from '../../../../shared/components/page-tabs/page-tabs.component';
+import {
+  PageTab,
+  PageTabsComponent,
+} from '../../../../shared/components/page-tabs/page-tabs.component';
+
+import { OdometerComponent } from '../../../../shared/components/odometer/odometer.component';
+import {
+  SwipeAction,
+  SwipeActionRowComponent,
+} from '../../../../shared/components/swipe-action-row/swipe-action-row.component';
+import { OriginMenuComponent } from '../../../../shared/components/origin-menu/origin-menu.component';
+import { OriginMenuItem } from '../../../../shared/components/origin-menu/origin-menu-panel.component';
+import { BottomSheetComponent } from '../../../../shared/components/bottom-sheet/bottom-sheet.component';
+import { HoldToConfirmButtonComponent } from '../../../../shared/components/hold-to-confirm/hold-to-confirm.component';
+import { CollapseOnRemoveDirective } from '../../../../shared/directives/collapse-on-remove.directive';
+import { ToastService } from '../../../../core/services/toast.service';
+import { extractHttpErrorMessage } from '../../../shared/utils/http-error.util';
 
 @Component({
   selector: 'app-expense-list',
@@ -51,11 +56,16 @@ import { PageTab, PageTabsComponent } from '../../../../shared/components/page-t
   imports: [
     CommonModule,
     FormsModule,
-    ConfirmDialogComponent,
     ScrollingModule,
     CopyExpenseDialogComponent,
     MoveExpenseDialogComponent,
     PageTabsComponent,
+    OdometerComponent,
+    SwipeActionRowComponent,
+    OriginMenuComponent,
+    BottomSheetComponent,
+    HoldToConfirmButtonComponent,
+    CollapseOnRemoveDirective,
   ],
   templateUrl: './expense-list.component.html',
   styleUrl: './expense-list.component.scss',
@@ -64,6 +74,7 @@ import { PageTab, PageTabsComponent } from '../../../../shared/components/page-t
 export class ExpenseListComponent {
   private readonly expenseService = inject(ExpenseService);
   private readonly categoryService = inject(ExpenseCategoryService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
@@ -124,16 +135,17 @@ export class ExpenseListComponent {
   protected readonly dateRangePresets = DATE_RANGE_PRESETS;
 
   // ===========================================================================
-  // Delete / menu
+  // Delete / sheet
   // ===========================================================================
 
-  private readonly overlay = inject(Overlay);
-  private overlayRef: OverlayRef | null = null;
+  private readonly deleteSheet = viewChild(BottomSheetComponent);
 
   protected readonly deleteTarget = signal<Expense | null>(null);
   protected readonly deleteLoading = signal(false);
+  protected readonly removingId = signal<number | null>(null);
 
-  // Define the tabs for this section
+  private pendingRemoveId: number | null = null;
+
   protected readonly tabs: PageTab[] = [
     { label: 'Ledger', route: '/expenses', exact: true },
     { label: 'Categories', route: '/categories', exact: true },
@@ -141,10 +153,18 @@ export class ExpenseListComponent {
   ];
 
   // ===========================================================================
+  // Virtual scroll
+  // ===========================================================================
+
+  /** Virtual row height: 120px card + 12px bottom gap. Keep in sync with template. */
+  protected readonly itemSize = 132;
+
+  protected readonly viewportHeight = computed(() => this.expenses().length * this.itemSize);
+
+  // ===========================================================================
   // Derived — filter criteria, active-filter count, labels
   // ===========================================================================
 
-  /** Builds the criteria object sent to the backend. Strips empty values. */
   protected readonly criteria = computed<ExpenseSearchRequest>(() => {
     const c: ExpenseSearchRequest = {};
 
@@ -231,7 +251,6 @@ export class ExpenseListComponent {
 
   protected onScrollIndexChange(index: number): void {
     const total = this.expenses().length;
-    // Trigger a fetch when within 10 items of the end
     if (total > 0 && index >= total - 10 && this.hasMore() && !this.isLoadingMore()) {
       this.loadMore();
     }
@@ -242,10 +261,8 @@ export class ExpenseListComponent {
   // ===========================================================================
 
   constructor() {
-    // 1. Seed the store from URL on mount (URL is authoritative when present).
     this.seedFromUrl(this.route.snapshot.queryParamMap);
 
-    // 2. Input → store: apply ?categoryId even if the route later changes.
     effect(() => {
       const qp = this.categoryId();
       untracked(() => {
@@ -260,7 +277,6 @@ export class ExpenseListComponent {
     this.loadCategories();
     this.loadPaymentMethods();
 
-    // 3. Criteria changes → reload + write URL.
     toObservable(this.criteria)
       .pipe(
         debounceTime(300),
@@ -273,7 +289,6 @@ export class ExpenseListComponent {
       });
   }
 
-  /** Reads URL query params and overrides store state for the ones present. */
   private seedFromUrl(params: ParamMap): void {
     const q = params.get('q');
     if (q != null) this.searchTerm.set(q);
@@ -318,13 +333,11 @@ export class ExpenseListComponent {
     if (to != null) this.createdTo.set(to);
   }
 
-  /** Mirrors the current filter state into the URL. No-op if nothing changed. */
   private syncUrlFromCriteria(c: ExpenseSearchRequest): void {
     const desired: Record<string, string | null> = {
       q: c.spentOn ?? null,
       categoryId: c.categoryId != null ? String(c.categoryId) : null,
       pm: c.paymentMethods?.length ? c.paymentMethods.join(',') : null,
-      //preset: c.dateRangePreset ?? null,
       preset: this.dateRangePreset(),
       op: c.amountOperator ?? null,
       amt: c.amount != null ? String(c.amount) : null,
@@ -334,9 +347,8 @@ export class ExpenseListComponent {
     };
 
     const current = this.route.snapshot.queryParamMap;
-    const keys = Object.keys(desired);
     let changed = false;
-    for (const key of keys) {
+    for (const key of Object.keys(desired)) {
       if ((current.get(key) ?? null) !== desired[key]) {
         changed = true;
         break;
@@ -383,7 +395,6 @@ export class ExpenseListComponent {
       )
       .subscribe({
         next: (res) => {
-          // Drop if criteria changed mid-flight.
           if (JSON.stringify(this.criteria()) !== JSON.stringify(criteria)) return;
 
           this.expenses.update((curr) =>
@@ -431,7 +442,7 @@ export class ExpenseListComponent {
     this.categoryService.getNames().subscribe({
       next: (data) => this.categories.set(data ?? []),
       error: () => {
-        /* silent — non-critical for the expense list */
+        /* silent */
       },
     });
   }
@@ -516,105 +527,114 @@ export class ExpenseListComponent {
   }
 
   // ===========================================================================
-  //  menu
+  // Card / menu / swipe actions
   // ===========================================================================
 
-  protected openMenu(expense: Expense, event: MouseEvent): void {
-    event.stopPropagation();
-    event.preventDefault();
-
-    // Close any existing menu
-    this.closeMenu();
-
-    const origin = event.currentTarget as HTMLElement;
-
-    const positionStrategy = this.overlay
-      .position()
-      .flexibleConnectedTo(origin)
-      .withPositions([
-        // Preferred: below the button, right-aligned
-        { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
-        // Fallback: above the button, right-aligned
-        { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 },
-      ])
-      .withPush(true);
-
-    this.overlayRef = this.overlay.create({
-      positionStrategy,
-      hasBackdrop: true,
-      backdropClass: 'cdk-overlay-transparent-backdrop',
-      scrollStrategy: this.overlay.scrollStrategies.reposition(),
-      panelClass: 'expense-menu-panel',
-    });
-
-    const portal = new ComponentPortal(ExpenseMenuComponent);
-    const ref = this.overlayRef.attach(portal);
-
-    ref.setInput('expense', expense);
-    ref.setInput('categoryId', this.selectedCategoryId());
-
-    ref.instance.closed.subscribe(() => this.closeMenu());
-    ref.instance.deleted.subscribe((e) => {
-      this.closeMenu();
-      this.requestDelete(e);
-    });
-
-    ref.instance.copyRequested.subscribe((e) => {
-      this.closeMenu();
-      this.copyError.set(null);
-      this.copyTarget.set(e);
-    });
-
-    ref.instance.moveRequested.subscribe((e) => {
-      this.closeMenu();
-      this.moveError.set(null);
-      this.moveTarget.set(e);
-    });
-
-    // Clicking the transparent backdrop closes the menu
-    this.overlayRef.backdropClick().subscribe(() => this.closeMenu());
+  protected navigateToEdit(expense: Expense): void {
+    void this.router.navigate(['/expenses', expense.id, 'edit']);
   }
 
-  private closeMenu(): void {
-    this.overlayRef?.dispose();
-    this.overlayRef = null;
+  protected swipeActionsFor(_expense: Expense): SwipeAction[] {
+    return [
+      {
+        id: 'edit',
+        label: 'Edit',
+        iconPath: ICONS.edit,
+        className: 'bg-indigo-500 text-white',
+      },
+      {
+        id: 'delete',
+        label: 'Delete',
+        iconPath: ICONS.trash,
+        className: 'bg-red-500 text-white',
+      },
+    ];
+  }
+
+  protected onSwipeAction(actionId: string, expense: Expense): void {
+    if (actionId === 'edit') this.navigateToEdit(expense);
+    else if (actionId === 'delete') this.openDeleteSheet(expense);
+  }
+
+  protected menuItemsFor(_expense: Expense): OriginMenuItem[] {
+    return [
+      { id: 'edit', label: 'Edit', iconPath: ICONS.edit },
+      { id: 'copy', label: 'Copy', iconPath: ICONS.copy },
+      { id: 'move', label: 'Move', iconPath: ICONS.move },
+      { id: 'delete', label: 'Delete', iconPath: ICONS.trash, danger: true },
+    ];
+  }
+
+  protected onMenuAction(actionId: string, expense: Expense): void {
+    switch (actionId) {
+      case 'edit':
+        this.navigateToEdit(expense);
+        break;
+      case 'copy':
+        this.copyError.set(null);
+        this.copyTarget.set(expense);
+        break;
+      case 'move':
+        this.moveError.set(null);
+        this.moveTarget.set(expense);
+        break;
+      case 'delete':
+        this.openDeleteSheet(expense);
+        break;
+    }
   }
 
   // ===========================================================================
-  // Delete
+  // Delete (bottom sheet + hold to confirm)
   // ===========================================================================
 
-  protected requestDelete(expense: Expense): void {
-    this.closeMenu();
+  protected openDeleteSheet(expense: Expense): void {
     this.deleteTarget.set(expense);
   }
 
-  protected cancelDelete(): void {
+  protected closeDeleteSheet(): void {
     if (this.deleteLoading()) return;
-    this.deleteTarget.set(null);
+    this.deleteSheet()?.close();
   }
 
-  protected onConfirmDelete(): void {
-    const target = this.deleteTarget();
-    if (!target) return;
+  protected onDeleteSheetClosed(): void {
+    this.deleteTarget.set(null);
+    if (this.pendingRemoveId != null) {
+      this.removingId.set(this.pendingRemoveId);
+      this.pendingRemoveId = null;
+    }
+  }
 
+  protected confirmDelete(expense: Expense): void {
+    if (this.deleteLoading()) return;
     this.deleteLoading.set(true);
+
     this.expenseService
-      .remove(target.id)
+      .remove(expense.id)
       .pipe(finalize(() => this.deleteLoading.set(false)))
       .subscribe({
         next: () => {
-          this.expenses.update((list) => list.filter((e) => e.id !== target.id));
-          this.deleteTarget.set(null);
+          this.pendingRemoveId = expense.id;
+          this.deleteSheet()?.close();
+          this.toast.success('Expense deleted');
           // Refresh aggregate from server — keeps everything authoritative.
           this.loadTotal(this.criteria());
           this.serverCount.update((c) => (c == null ? null : Math.max(0, c - 1)));
         },
-        error: () => {
-          this.errorMessage.set('Could not delete the expense. Please try again.');
-          this.deleteTarget.set(null);
+        error: (err: unknown) => {
+          const msg = extractHttpErrorMessage(
+            err,
+            'Could not delete the expense. Please try again.',
+          );
+          this.toast.error(msg);
+          this.deleteSheet()?.close();
         },
       });
+  }
+
+  protected onDeleteCollapseDone(expenseId: number): void {
+    this.expenses.update((list) => list.filter((e) => e.id !== expenseId));
+    if (this.removingId() === expenseId) this.removingId.set(null);
   }
 
   // ---------------------------------------------------------------------------
@@ -647,10 +667,13 @@ export class ExpenseListComponent {
       .subscribe({
         next: () => {
           this.copyTarget.set(null);
+          this.toast.success('Expense copied');
           this.reload();
         },
-        error: () => {
-          this.copyError.set('Could not copy the expense. Please try again.');
+        error: (err: unknown) => {
+          this.copyError.set(
+            extractHttpErrorMessage(err, 'Could not copy the expense. Please try again.'),
+          );
         },
       });
   }
@@ -684,10 +707,13 @@ export class ExpenseListComponent {
       .subscribe({
         next: () => {
           this.moveTarget.set(null);
+          this.toast.success('Expense moved');
           this.reload();
         },
-        error: () => {
-          this.moveError.set('Could not move the expense. Please try again.');
+        error: (err: unknown) => {
+          this.moveError.set(
+            extractHttpErrorMessage(err, 'Could not move the expense. Please try again.'),
+          );
         },
       });
   }
@@ -695,6 +721,8 @@ export class ExpenseListComponent {
   // ===========================================================================
   // Template helpers
   // ===========================================================================
+
+  protected readonly trashIcon = ICONS.trash;
 
   protected trackById = (_: number, item: Expense): number => item.id;
 
@@ -723,7 +751,7 @@ export class ExpenseListComponent {
     const meridiem = hours >= 12 ? 'PM' : 'AM';
 
     hours = hours % 12;
-    if (hours === 0) hours = 12; // 12 AM / 12 PM
+    if (hours === 0) hours = 12;
     const hh = pad(hours);
 
     return `${day}-${month}-${year} ${hh}:${minutes} ${meridiem}`;
@@ -751,3 +779,11 @@ export class ExpenseListComponent {
     });
   }
 }
+
+const ICONS = {
+  edit: 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10',
+  copy: 'M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25',
+  move: 'M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5',
+  trash:
+    'm14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0',
+} as const;

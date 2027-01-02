@@ -60,10 +60,11 @@ export class ExpenseStatsService {
   getCategoryBreakdown(
     dateRangePreset: DateRangePreset = 'ALL_TIME',
     topN?: number,
+    paymentMethods?: string[] | null,
   ): Observable<CategoryBreakdownResponseDTO> {
     let params = new HttpParams().set('dateRangePreset', dateRangePreset);
     if (topN != null && topN > 0) params = params.set('topN', topN);
-
+    params = this.appendPaymentMethods(params, paymentMethods);
     return this.http.get<CategoryBreakdownResponseDTO>(`${this.baseUrl}/category-breakdown`, {
       params,
     });
@@ -71,8 +72,10 @@ export class ExpenseStatsService {
 
   getPaymentMethodDistribution(
     dateRangePreset: DateRangePreset = 'ALL_TIME',
+    paymentMethods?: string[] | null,
   ): Observable<PaymentMethodDistributionResponseDTO> {
-    const params = new HttpParams().set('dateRangePreset', dateRangePreset);
+    let params = new HttpParams().set('dateRangePreset', dateRangePreset);
+    params = this.appendPaymentMethods(params, paymentMethods);
     return this.http.get<PaymentMethodDistributionResponseDTO>(`${this.baseUrl}/payment-methods`, {
       params,
     });
@@ -80,16 +83,22 @@ export class ExpenseStatsService {
 
   getDayOfWeekStats(
     dateRangePreset: DateRangePreset = 'ALL_TIME',
+    paymentMethods?: string[] | null,
   ): Observable<DayOfWeekStatsResponseDTO> {
-    const params = new HttpParams().set('dateRangePreset', dateRangePreset);
+    let params = new HttpParams().set('dateRangePreset', dateRangePreset);
+    params = this.appendPaymentMethods(params, paymentMethods);
     return this.http.get<DayOfWeekStatsResponseDTO>(`${this.baseUrl}/day-of-week`, { params });
   }
 
   getTopVendors(
     dateRangePreset: DateRangePreset = 'ALL_TIME',
     limit = 5,
+    paymentMethods?: string[] | null,
+    categoryId?: number | null,
   ): Observable<TopVendorsResponseDTO> {
-    const params = new HttpParams().set('dateRangePreset', dateRangePreset).set('limit', limit);
+    let params = new HttpParams().set('dateRangePreset', dateRangePreset).set('limit', limit);
+    params = this.appendPaymentMethods(params, paymentMethods);
+    if (categoryId != null) params = params.set('categoryId', categoryId);
     return this.http.get<TopVendorsResponseDTO>(`${this.baseUrl}/top-vendors`, { params });
   }
 
@@ -97,8 +106,12 @@ export class ExpenseStatsService {
   // KPI summary
   // ---------------------------------------------------------------------------
 
-  getSummary(dateRangePreset: DateRangePreset = 'ALL_TIME'): Observable<ExpenseSummaryResponseDTO> {
-    const params = new HttpParams().set('dateRangePreset', dateRangePreset);
+  getSummary(
+    dateRangePreset: DateRangePreset = 'ALL_TIME',
+    paymentMethods?: string[] | null,
+  ): Observable<ExpenseSummaryResponseDTO> {
+    let params = new HttpParams().set('dateRangePreset', dateRangePreset);
+    params = this.appendPaymentMethods(params, paymentMethods);
     return this.http.get<ExpenseSummaryResponseDTO>(`${this.baseUrl}/summary`, { params });
   }
 
@@ -106,8 +119,15 @@ export class ExpenseStatsService {
   // Daily heatmap
   // ---------------------------------------------------------------------------
 
-  getDailyStats(year: number): Observable<DailyStatsResponseDTO> {
-    const params = new HttpParams().set('year', year);
+  getDailyStats(year: number, paymentMethods?: string[] | null): Observable<DailyStatsResponseDTO> {
+    let params = new HttpParams().set('year', year);
+    params = this.appendPaymentMethods(params, paymentMethods);
     return this.http.get<DailyStatsResponseDTO>(`${this.baseUrl}/daily`, { params });
+  }
+
+  private appendPaymentMethods(params: HttpParams, paymentMethods?: string[] | null): HttpParams {
+    if (!paymentMethods?.length) return params;
+    for (const pm of paymentMethods) params = params.append('paymentMethods', pm);
+    return params;
   }
 }

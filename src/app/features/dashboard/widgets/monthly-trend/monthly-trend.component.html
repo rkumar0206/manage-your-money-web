@@ -5,16 +5,33 @@
   [error]="errorMessage()"
   [isEmpty]="!isLoading() && !errorMessage() && (!data() || data()!.months.length === 0)"
   emptyMessage="No expenses recorded for this year."
-  minHeight="320px"
+  minHeight="360px"
   (retry)="reload()"
 >
+  <div card-actions class="flex flex-wrap items-center justify-end gap-1.5">
+    <app-pill-glide-tabs
+      [options]="viewOptions"
+      [value]="viewMode()"
+      size="sm"
+      ariaLabel="Chart type"
+      (valueChange)="onViewChange($event)"
+    />
+    <app-pill-glide-tabs
+      [options]="seriesOptions"
+      [value]="seriesMode()"
+      size="sm"
+      ariaLabel="Series mode"
+      (valueChange)="onSeriesChange($event)"
+    />
+  </div>
+
   <div class="relative h-64 w-full sm:h-72">
     @if (data()) {
       <canvas
         baseChart
         [data]="chartData()"
-        [options]="chartOptions"
-        [type]="chartType"
+        [options]="chartOptions()"
+        [type]="chartType()"
       ></canvas>
     }
   </div>

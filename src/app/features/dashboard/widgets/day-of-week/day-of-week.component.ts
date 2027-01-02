@@ -27,6 +27,7 @@ const DAYS: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DayOfWeekComponent {
+  readonly paymentMethods = input<string[]>([]);
   private readonly stats = inject(ExpenseStatsService);
 
   readonly dateRangePreset = input<DateRangePreset>('THIS_YEAR');
@@ -113,7 +114,7 @@ export class DayOfWeekComponent {
     this.errorMessage.set(null);
 
     this.stats
-      .getDayOfWeekStats(preset)
+      .getDayOfWeekStats(preset, this.paymentMethods())
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: (res) => this.data.set(res),
